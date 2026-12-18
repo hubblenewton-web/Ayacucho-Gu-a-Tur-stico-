@@ -1,46 +1,17 @@
 <!DOCTYPE html>
-<!--
-  ============================================================================
-  AYACUCHO COMPARTE — Simulación interactiva (v3)
-  ----------------------------------------------------------------------------
-  App de guía turística + planes con desconocidos en Ayacucho, Perú.
-
-  CARACTERÍSTICAS:
-    · Guía turística con búsqueda y filtros por categoría
-    · Planes sociales con solicitud/aceptación y chat en vivo
-    · Mapa de "cómo llegar" con ruta real por calles (OSRM + Nominatim)
-    · Sistema de reputación, reportes y botón SOS
-    · Interfaz animada (Framer-style con CSS puro)
-    · Widgets profesionales de distancia y tiempo
-
-  TECNOLOGÍA:
-    · React 18 (UMD) + Babel Standalone
-    · Leaflet 1.9 para mapas
-    · OSRM + Nominatim (APIs públicas, sin API key)
-    · Todo en un solo archivo HTML
-
-  SIMULACIÓN: los datos viven en memoria (no hay backend). Ver README para
-  conectar con el backend real (Node + Express + Prisma + Socket.IO).
-  ============================================================================
--->
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
   <meta name="description" content="Guía turística de Ayacucho y planes con desconocidos" />
   <meta name="theme-color" content="#1e293b" />
-  <title>Ayacucho Comparte — Simulación</title>
+  <title>Ayacucho Comparte</title>
 
-  <!-- Dependencias externas -->
-  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
 
-  <!-- ====================== ESTILOS ====================== -->
   <style>
-    /* ---------- Reset y base ---------- */
+    /* ===================== RESET & BASE ===================== */
     *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
@@ -48,108 +19,187 @@
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
-    html { scroll-behavior: smooth; }
-    body { background: #0f172a; color: #0f172a; }
-    #root {
+    html, body { height: 100%; }
+    body {
+      background: #0f172a;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    #app {
       max-width: 440px;
       margin: 0 auto;
       min-height: 100vh;
       background: #f8fafc;
-      box-shadow: 0 0 40px rgba(0, 0, 0, .2);
       position: relative;
+      box-shadow: 0 0 40px rgba(0, 0, 0, .25);
+      display: flex;
+      flex-direction: column;
     }
 
-    /* ---------- Animaciones ---------- */
-    @keyframes fadeInUp    { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: translateY(0) } }
-    @keyframes fadeIn      { from { opacity: 0 } to { opacity: 1 } }
-    @keyframes slideDown   { from { opacity: 0; transform: translateY(-10px) scale(.98) } to { opacity: 1; transform: translateY(0) scale(1) } }
-    @keyframes spin        { to { transform: rotate(360deg) } }
-    @keyframes shimmer     { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
-    @keyframes toastIn     { from { opacity: 0; transform: translate(-50%, -25px) } to { opacity: 1; transform: translate(-50%, 0) } }
-    @keyframes pulse       { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.06) } }
+    /* ===================== ANIMACIONES ===================== */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-8px) scale(.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, -20px); }
+      to   { opacity: 1; transform: translate(-50%, 0); }
+    }
 
-    .fade-up     { animation: fadeInUp .4s ease both; }
-    .fade-in     { animation: fadeIn .3s ease both; }
-    .slide-down  { animation: slideDown .2s ease both; }
-    .spin        { display: inline-block; animation: spin 1s linear infinite; }
+    .fade-up { animation: fadeInUp .35s ease both; }
+    .fade-in { animation: fadeIn .25s ease both; }
+    .slide-down { animation: slideDown .2s ease both; }
+    .spin { display: inline-block; animation: spin 1s linear infinite; }
 
-    /* ---------- Navegación superior ---------- */
+    /* ===================== NAV ===================== */
     .nav {
-      position: sticky; top: 0; z-index: 100;
-      display: flex; align-items: center; gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 8px;
       padding: 11px 14px;
       background: linear-gradient(135deg, #1e293b, #0f172a);
       color: #fff;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, .15);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, .18);
     }
     .nav-title {
-      font-weight: 800; font-size: 14px; letter-spacing: -.2px;
-      cursor: pointer; display: flex; align-items: center; gap: 6px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
     .nav-btn {
-      background: rgba(255, 255, 255, .13);
-      border: none; color: #fff;
-      padding: 6px 10px; border-radius: 8px;
-      font-size: 11.5px; cursor: pointer;
-      display: flex; align-items: center; gap: 5px;
-      transition: background .2s;
+      background: rgba(255, 255, 255, .14);
+      border: none;
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
     }
-    .nav-btn:hover { background: rgba(255, 255, 255, .25); }
+    .nav-btn:active { transform: scale(.96); }
 
-    /* ---------- Contenedores ---------- */
-    .page       { padding: 14px; padding-bottom: 90px; }
-    h2          { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
-    h3          { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
-    p           { font-size: 13.5px; line-height: 1.5; color: #475569; }
-    small       { font-size: 11.5px; color: #64748b; }
-    a           { color: #0ea5e9; text-decoration: none; }
+    .user-menu {
+      position: sticky;
+      top: 44px;
+      z-index: 99;
+      background: #fff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, .1);
+    }
 
-    /* ---------- Botones ---------- */
+    /* ===================== LAYOUT ===================== */
+    .page {
+      padding: 14px;
+      padding-bottom: 90px;
+      flex: 1;
+    }
+    h2 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+    h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    p  { font-size: 13.5px; line-height: 1.5; color: #475569; }
+    small { font-size: 11.5px; color: #64748b; }
+    a { color: #0ea5e9; text-decoration: none; }
+
+    .row { display: flex; gap: 8px; align-items: center; }
+    .divider { height: 1px; background: #e2e8f0; margin: 8px 0; }
+
+    /* ===================== BUTTONS ===================== */
     .btn {
-      background: #0ea5e9; color: #fff;
-      border: none; padding: 10px 16px; border-radius: 10px;
-      font-size: 13.5px; font-weight: 600;
-      cursor: pointer; font-family: inherit;
+      background: #0ea5e9;
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
       transition: transform .15s, box-shadow .15s;
+      font-family: inherit;
     }
-    .btn:hover          { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(14, 165, 233, .3); }
-    .btn:active         { transform: scale(.97); }
-    .btn:disabled       { opacity: .5; cursor: not-allowed; transform: none; }
-    .btn.sec            { background: #e2e8f0; color: #0f172a; }
-    .btn.ok             { background: #16a34a; }
-    .btn.ok:hover       { box-shadow: 0 4px 12px rgba(22, 163, 74, .3); }
-    .btn.dang           { background: #dc2626; }
-    .btn.dang:hover     { box-shadow: 0 4px 12px rgba(220, 38, 38, .3); }
-    .btn.ghost          { background: transparent; color: #0ea5e9; padding: 6px 8px; }
-    .btn.ghost:hover    { background: rgba(14, 165, 233, .08); box-shadow: none; transform: none; }
-    .btn.lg             { padding: 15px 18px; font-size: 14.5px; border-radius: 14px; width: 100%; }
+    .btn:active { transform: scale(.97); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn.sec { background: #e2e8f0; color: #0f172a; }
+    .btn.ok { background: #16a34a; }
+    .btn.dang { background: #dc2626; }
+    .btn.ghost { background: transparent; color: #0ea5e9; padding: 6px 8px; }
+    .btn.lg { width: 100%; padding: 15px 18px; font-size: 14.5px; border-radius: 14px; }
+    .btn.sm { padding: 4px 8px; font-size: 11px; border-radius: 8px; }
 
-    /* ---------- Formularios ---------- */
+    /* ===================== FORMS ===================== */
     input, textarea, select {
-      width: 100%; padding: 10px 12px;
-      border: 1px solid #e2e8f0; border-radius: 10px;
-      font-size: 13.5px; font-family: inherit;
-      background: #fff; color: #0f172a;
-      transition: border-color .2s, box-shadow .2s;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-family: inherit;
+      background: #fff;
+      color: #0f172a;
+      margin-bottom: 8px;
     }
     input:focus, textarea:focus, select:focus {
-      outline: none; border-color: #0ea5e9;
+      outline: none;
+      border-color: #0ea5e9;
       box-shadow: 0 0 0 3px rgba(14, 165, 233, .15);
     }
 
-    /* ---------- Tarjetas ---------- */
+    /* ===================== CARDS ===================== */
     .card {
-      background: #fff; border-radius: 14px; padding: 12px;
+      background: #fff;
+      border-radius: 14px;
+      padding: 12px;
       margin-bottom: 10px;
       box-shadow: 0 1px 4px rgba(0, 0, 0, .06);
     }
+    .place-card {
+      overflow: hidden;
+      cursor: pointer;
+      padding: 0;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .place-card:active { transform: scale(.99); }
+    .place-img {
+      height: 125px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 52px;
+    }
 
-    /* ---------- Chips / etiquetas ---------- */
+    /* ===================== CHIPS / AVATAR ===================== */
     .chip {
       display: inline-block;
-      padding: 2px 8px; border-radius: 999px;
-      font-size: 10.5px; font-weight: 700;
-      background: #e0f2fe; color: #0369a1;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: #e0f2fe;
+      color: #0369a1;
     }
     .chip.women    { background: #fce7f3; color: #be185d; }
     .chip.pending  { background: #fef3c7; color: #92400e; }
@@ -158,2021 +208,1638 @@
     .chip.finished { background: #e2e8f0; color: #475569; }
     .chip.full     { background: #fed7aa; color: #9a3412; }
 
-    /* ---------- Avatar ---------- */
     .avatar {
       border-radius: 50%;
-      display: inline-flex; align-items: center; justify-content: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       background: linear-gradient(135deg, #0ea5e9, #0284c7);
-      color: #fff; font-weight: 700; flex-shrink: 0;
+      color: #fff;
+      font-weight: 700;
+      flex-shrink: 0;
     }
 
-    /* ---------- Tab bar flotante ---------- */
-    .tabbar {
-      position: fixed; bottom: 0; left: 50%;
-      transform: translateX(-50%);
-      width: 100%; max-width: 440px;
-      background: #fff; border-top: 1px solid #e2e8f0;
-      display: flex; z-index: 40;
-      box-shadow: 0 -4px 20px rgba(0, 0, 0, .06);
-      padding-bottom: env(safe-area-inset-bottom, 0);
-    }
-    .tabbar button {
-      flex: 1; background: transparent; border: none;
-      padding: 8px 4px 10px;
-      color: #94a3b8; font-size: 10.5px; font-weight: 600;
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
-      cursor: pointer; transition: color .2s;
-    }
-    .tabbar button.active { color: #0ea5e9; }
-    .tabbar button span:first-child { font-size: 20px; line-height: 1; transition: transform .2s; }
-    .tabbar button.active span:first-child { transform: translateY(-2px); }
-
-    /* ---------- Toast ---------- */
-    .toast {
-      position: fixed; top: 60px; left: 50%;
-      transform: translateX(-50%);
-      background: #1e293b; color: #fff;
-      padding: 11px 16px; border-radius: 12px;
-      font-size: 12.5px; z-index: 999;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
-      max-width: 92%;
-      animation: toastIn .35s ease;
-    }
-    .toast b { display: block; margin-bottom: 2px; }
-
-    /* ---------- Botón SOS flotante ---------- */
-    .sos {
-      position: fixed; bottom: 90px; right: 16px; z-index: 90;
-      background: linear-gradient(135deg, #dc2626, #b91c1c);
-      color: #fff; border-radius: 50%;
-      width: 56px; height: 56px;
-      font-weight: 800; font-size: 11px;
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      box-shadow: 0 6px 20px rgba(220, 38, 38, .5);
-      cursor: pointer; border: 3px solid #fff;
-      animation: pulse 2.5s ease-in-out infinite;
-      font-family: inherit;
-    }
-    .sos:hover { transform: scale(1.05); }
-
-    /* ---------- Skeleton loader ---------- */
-    .skeleton {
-      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s infinite;
-      border-radius: 8px;
-    }
-
-    /* ---------- Leaflet ajustes ---------- */
-    .leaflet-container { border-radius: 14px; font-family: inherit; }
-
-    /* ---------- Dropdown búsqueda ---------- */
-    .dropdown {
-      position: absolute; top: 100%; left: 0; right: 0;
-      background: #fff; border-radius: 14px; margin-top: 6px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, .14);
+    /* ===================== SEARCH DROPDOWN ===================== */
+    .search-wrap { position: relative; margin-bottom: 12px; }
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
       border: 1px solid #e2e8f0;
-      overflow: hidden; z-index: 50;
-      max-height: 380px; overflow-y: auto;
+      border-radius: 14px;
+      padding: 11px 14px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .04);
+    }
+    .search-box:focus-within {
+      border-color: #0ea5e9;
+      box-shadow: 0 4px 18px rgba(14, 165, 233, .18);
+    }
+    .search-box input {
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      flex: 1;
+      font-size: 14px;
+      background: transparent;
+    }
+    .dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0; right: 0;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .15);
+      border: 1px solid #e2e8f0;
+      overflow: hidden;
+      z-index: 60;
+      max-height: 360px;
+      overflow-y: auto;
     }
     .dd-section {
       padding: 8px 14px 4px;
-      font-size: 10.5px; font-weight: 700;
-      color: #64748b; text-transform: uppercase;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
       letter-spacing: .5px;
     }
     .dd-item {
-      padding: 10px 14px; cursor: pointer;
-      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
       border-bottom: 1px solid #f8fafc;
-      transition: background .15s;
     }
-    .dd-item:hover { background: #f0f9ff; }
+    .dd-item:active { background: #f0f9ff; }
 
-    /* ---------- Widgets de estadísticas ---------- */
+    /* ===================== STATS WIDGET ===================== */
     .stat-widget {
-      flex: 1; border-radius: 14px; padding: 14px; text-align: center;
+      flex: 1;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
     }
     .stat-widget .value { font-size: 26px; font-weight: 800; }
     .stat-widget .label { font-size: 11px; font-weight: 700; margin-top: 2px; }
 
-    /* ---------- Tarjeta de usuario ---------- */
-    .ucard {
-      display: flex; align-items: center; gap: 10px;
-      padding: 12px;
-      border: 1px solid #e2e8f0; border-radius: 12px;
-      margin-bottom: 8px; cursor: pointer;
-      background: #fff;
-      transition: all .2s;
+    /* ===================== MAPS ===================== */
+    .map-box {
+      height: 340px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, .1);
+      background: #e2e8f0;
+      position: relative;
+      z-index: 1;
     }
-    .ucard:hover {
-      border-color: #0ea5e9; background: #f0f9ff;
-      transform: translateY(-1px);
-    }
+    .leaflet-container { font-family: inherit; }
 
-    /* ---------- Tarjeta de lugar ---------- */
-    .place-card {
-      overflow: hidden; cursor: pointer; padding: 0;
-      transition: transform .2s, box-shadow .2s;
-    }
-    .place-card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, .10);
-    }
-    .place-img {
-      height: 130px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 54px; position: relative;
-    }
-
-    /* ---------- Chat ---------- */
+    /* ===================== CHAT ===================== */
     .chat {
-      max-height: 220px; overflow-y: auto;
-      background: #f8fafc; border-radius: 8px;
-      padding: 8px; margin-bottom: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 8px;
     }
     .msg {
-      padding: 7px 11px; background: #fff;
-      border-radius: 12px; margin-bottom: 6px;
-      font-size: 13px; max-width: 82%;
-      animation: fadeInUp .25s ease;
+      padding: 7px 11px;
+      background: #fff;
+      border-radius: 12px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      max-width: 82%;
+      animation: fadeInUp .2s ease;
     }
     .msg.mine { background: #0ea5e9; color: #fff; margin-left: auto; }
-    .msg b    { font-size: 11px; display: block; opacity: .75; margin-bottom: 1px; font-weight: 700; }
+    .msg b { font-size: 11px; display: block; opacity: .75; margin-bottom: 1px; }
     .msg.mine b { color: #fff; opacity: .9; }
 
-    /* ---------- Utilidades ---------- */
-    .stars  { color: #f59e0b; font-weight: 700; }
-    .empty  { text-align: center; padding: 40px 20px; color: #94a3b8; font-size: 13px; }
-    .divider { height: 1px; background: #e2e8f0; margin: 8px 0; }
-    .row    { display: flex; gap: 8px; align-items: center; }
+    /* ===================== TABBAR & SOS ===================== */
+    .tabbar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 440px;
+      background: #fff;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      z-index: 50;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, .06);
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+    .tabbar button {
+      flex: 1;
+      background: transparent;
+      border: none;
+      padding: 8px 4px 10px;
+      color: #94a3b8;
+      font-size: 10.5px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .tabbar button.active { color: #0ea5e9; }
+    .tabbar button .ico { font-size: 20px; line-height: 1; transition: transform .2s; }
+    .tabbar button.active .ico { transform: translateY(-2px); }
+
+    .sos {
+      position: fixed;
+      bottom: 88px;
+      right: max(16px, calc(50% - 204px));
+      z-index: 45;
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      color: #fff;
+      border-radius: 50%;
+      width: 54px;
+      height: 54px;
+      font-weight: 800;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(220, 38, 38, .45);
+      border: 3px solid #fff;
+      cursor: pointer;
+      animation: pulse 2.5s ease-in-out infinite;
+    }
+
+    /* ===================== TOAST / NOTIF ===================== */
+    .toast {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 15px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      z-index: 999;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+      max-width: 92%;
+      animation: toastIn .3s ease;
+    }
+    .toast b { display: block; margin-bottom: 2px; }
+
+    .notif-panel {
+      position: sticky;
+      top: 44px;
+      z-index: 98;
+      background: #1e293b;
+      color: #fff;
+      padding: 10px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .ucard {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      background: #fff;
+    }
+    .ucard:active { background: #f0f9ff; border-color: #0ea5e9; }
+
+    .stars { color: #f59e0b; font-weight: 700; }
+    .empty { text-align: center; padding: 36px 16px; color: #94a3b8; font-size: 13px; }
   </style>
 </head>
-
 <body>
-  <div id="root"></div>
+  <div id="app"></div>
 
-  <!-- ====================== APLICACIÓN ====================== -->
-  <script type="text/babel">
-  /* ==========================================================================
-     1. ICONOS SVG
-     ========================================================================== */
-  const Icon = ({ name, size = 20, color = 'currentColor' }) => {
-    const paths = {
-      search: (
-        <>
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.35-4.35" />
-        </>
-      ),
-      x:     <path d="M18 6 6 18M6 6l12 12" />,
-      back:  <path d="m15 18-6-6 6-6" />,
-      star:  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />,
-      nav:   <polygon points="3 11 22 2 13 21 11 13 3 11" />,
-      pin: (
-        <>
-          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-          <circle cx="12" cy="10" r="3" />
-        </>
-      ),
-      clock: (
-        <>
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 6v6l4 2" />
-        </>
-      ),
-      route: (
-        <>
-          <circle cx="6" cy="19" r="3" />
-          <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
-          <circle cx="18" cy="5" r="3" />
-        </>
-      ),
+  <!-- Leaflet JS -->
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    /* =========================================================================
+       1. DATOS MOCK (sin Museo de la Memoria)
+       ========================================================================= */
+    const USERS = [
+      {
+        id: 'u1', name: 'Ana Quispe', gender: 'F',
+        bio: 'Ayacuchana, amo el arte popular y el atardecer en Acuchimay.',
+        interests: 'cultura, gastronomía, miradores',
+        rating: 4.8, ratingCount: 12,
+        emergencyName: 'Mamá Rosa', emergencyPhone: '+51999000111'
+      },
+      {
+        id: 'u2', name: 'Luis Mendoza', gender: 'M',
+        bio: 'Viajero mochilero, busco compañeros para Wari y Millpu.',
+        interests: 'naturaleza, cultura',
+        rating: 4.5, ratingCount: 8
+      },
+      {
+        id: 'u3', name: 'Carmen Rojas', gender: 'F',
+        bio: 'Guía local certificada. Te llevo a los secretos de Ayacucho.',
+        interests: 'cultura, artesanía, gastronomía',
+        rating: 5.0, ratingCount: 24
+      },
+      {
+        id: 'u4', name: 'Diego Flores', gender: 'M',
+        bio: 'Estudiante de arqueología en la UNSCH.',
+        interests: 'cultura',
+        rating: 0, ratingCount: 0
+      }
+    ];
+
+    const PLACES = [
+      {
+        id: 'p1', name: 'Plaza de Armas de Ayacucho',
+        cat: 'CULTURA', dist: 'Ayacucho',
+        lat: -13.1606, lng: -74.2247,
+        desc: 'Corazón histórico de la ciudad, rodeada de casonas coloniales y la Catedral. Imperdible al atardecer.',
+        rating: 4.8, color: '#8b5cf6', emoji: '🏛️'
+      },
+      {
+        id: 'p2', name: 'Mirador del Cerro Acuchimay',
+        cat: 'MIRADOR', dist: 'Ayacucho',
+        lat: -13.1570, lng: -74.2190,
+        desc: 'Vista panorámica de la ciudad al atardecer. Sube en combi (20 min) o camina 40 min.',
+        rating: 4.7, color: '#f97316', emoji: '🌄'
+      },
+      {
+        id: 'p3', name: 'Templo de San Francisco de Asís',
+        cat: 'CULTURA', dist: 'Ayacucho',
+        lat: -13.1603, lng: -74.2240,
+        desc: 'Joyas del barroco andino con claustros y catacumbas.',
+        rating: 4.6, color: '#8b5cf6', emoji: '⛪'
+      },
+      {
+        id: 'p4', name: 'Complejo Arqueológico Wari',
+        cat: 'CULTURA', dist: 'Quinua',
+        lat: -13.0650, lng: -74.2000,
+        desc: 'Capital del imperio Wari, uno de los complejos preincaicos más grandes del Perú.',
+        rating: 4.9, color: '#eab308', emoji: '🏺'
+      },
+      {
+        id: 'p5', name: 'Santuario Pampa de Ayacucho',
+        cat: 'CULTURA', dist: 'Quinua',
+        lat: -13.0460, lng: -74.1260,
+        desc: 'Obelisco a la Batalla de Ayacucho (1824). Escenario de la independencia sudamericana.',
+        rating: 4.9, color: '#16a34a', emoji: '🗿'
+      },
+      {
+        id: 'p6', name: 'Aguas Turquesas de Millpu',
+        cat: 'NATURALEZA', dist: 'Huancaraylla',
+        lat: -13.4000, lng: -73.8500,
+        desc: 'Piscinas naturales de agua turquesa a 3h de Ayacucho. Trekking y paisaje de otro mundo.',
+        rating: 5.0, color: '#06b6d4', emoji: '🌊'
+      },
+      {
+        id: 'p7', name: 'Barrio de Santa Ana (artesanos)',
+        cat: 'ARTESANIA', dist: 'Ayacucho',
+        lat: -13.1640, lng: -74.2280,
+        desc: 'Talleres de retablos, cerámica y textiles. Ideal para comprar arte popular ayacuchano.',
+        rating: 4.5, color: '#ec4899', emoji: '🎨'
+      }
+    ];
+
+    const CATS = [
+      { k: '',           l: 'Todos',      e: '🌎' },
+      { k: 'CULTURA',    l: 'Cultura',    e: '🏛️' },
+      { k: 'NATURALEZA', l: 'Naturaleza', e: '🌊' },
+      { k: 'MIRADOR',    l: 'Miradores',  e: '🌄' },
+      { k: 'ARTESANIA',  l: 'Artesanía',  e: '🎨' }
+    ];
+
+    /* =========================================================================
+       2. ESTADO GLOBAL
+       ========================================================================= */
+    let state = {
+      currentUserId: null,
+      history: [],
+      plans: [
+        {
+          id: 'pl1', title: 'Atardecer en Acuchimay', host: 'u1', place: 'p2',
+          desc: 'Subimos en combi, vemos el atardecer y tomamos algo caliente. Ambiente relajado.',
+          dt: '2026-12-20T17:30', max: 5, status: 'OPEN', womenOnly: false,
+          parts: [{ u: 'u3', s: 'ACCEPTED' }, { u: 'u2', s: 'PENDING' }]
+        },
+        {
+          id: 'pl2', title: 'Tour Wari + Pampa de Ayacucho', host: 'u3', place: 'p4',
+          desc: 'Salida temprano al complejo Wari y luego al obelisco de la Batalla. Llevar agua y bloqueador.',
+          dt: '2026-12-21T08:00', max: 4, status: 'OPEN', womenOnly: false,
+          parts: [{ u: 'u2', s: 'ACCEPTED' }]
+        },
+        {
+          id: 'pl3', title: 'Noche de arte en Santa Ana', host: 'u1', place: 'p7',
+          desc: 'Recorrido por talleres de retablos y cerámica. Solo mujeres para ambiente seguro.',
+          dt: '2026-12-22T18:00', max: 6, status: 'OPEN', womenOnly: true, parts: []
+        },
+        {
+          id: 'pl4', title: 'Trekking a Millpu', host: 'u2', place: 'p6',
+          desc: 'Salida 5am, regreso 8pm. Llevar buen calzado, agua y snacks. Tour compartido.',
+          dt: '2026-12-23T05:00', max: 8, status: 'OPEN', womenOnly: false, parts: []
+        }
+      ],
+      msgs: {
+        pl1: [
+          { u: 'u1', t: '¡Hola! ¿Alguien ya ha subido al mirador?' },
+          { u: 'u3', t: 'Yo fui el mes pasado, el atardecer es espectacular 🔥' },
+          { u: 'u1', t: 'Perfecto Carmen, entonces tú nos guías 😄' }
+        ],
+        pl2: [
+          { u: 'u3', t: 'Saldremos puntuales a las 8am del terminal.' },
+          { u: 'u2', t: 'Perfecto, llevaré snacks para compartir.' }
+        ],
+        pl4: [{ u: 'u2', t: 'Confirmen asistencia antes del viernes porfa.' }]
+      },
+      reviews: {
+        p1: [
+          { u: 'u2', r: 5, c: 'Hermosa plaza, la catedral al atardecer es impresionante.' },
+          { u: 'u3', r: 5, c: 'Ambiente tranquilo, ideal para caminar.' }
+        ],
+        p4: [{ u: 'u2', r: 5, c: 'Wari es impresionante, un imperio perdido.' }],
+        p6: [{ u: 'u3', r: 5, c: 'Millpu es mágico. Ve temprano para evitar aglomeración.' }]
+      },
+      notifications: [],
+      toast: null,
+      userMenuOpen: false,
+      notifOpen: false,
+      activeCat: '',
+      searchQuery: '',
+      searchPlaces: [],
+      searchAddrs: [],
+      searchLoading: false,
+      searchOpen: false,
+      emergencyEdit: false
     };
 
-    const isStar = name === 'star';
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill={isStar ? color : 'none'}
-        stroke={isStar ? 'none' : color}
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {paths[name]}
-      </svg>
-    );
-  };
+    let toastTimer = null;
+    let searchTimer = null;
+    let generalMap = null;
+    let routeMap = null;
+    let routeRequestToken = 0;
 
-  /* ==========================================================================
-     2. DATOS MOCK
-     ========================================================================== */
-  const USERS = [
-    {
-      id: 'u1', name: 'Ana Quispe', gender: 'F',
-      bio: 'Ayacuchana, amo el arte popular y el atardecer en Acuchimay.',
-      interests: 'cultura, gastronomía, miradores',
-      rating: 4.8, ratingCount: 12,
-      emergencyName: 'Mamá Rosa', emergencyPhone: '+51999000111',
-    },
-    {
-      id: 'u2', name: 'Luis Mendoza', gender: 'M',
-      bio: 'Viajero mochilero, busco compañeros para Wari y Millpu.',
-      interests: 'naturaleza, cultura',
-      rating: 4.5, ratingCount: 8,
-    },
-    {
-      id: 'u3', name: 'Carmen Rojas', gender: 'F',
-      bio: 'Guía local certificada. Te llevo a los secretos de Ayacucho.',
-      interests: 'cultura, artesanía, gastronomía',
-      rating: 5.0, ratingCount: 24,
-    },
-    {
-      id: 'u4', name: 'Diego Flores', gender: 'M',
-      bio: 'Estudiante de arqueología en la UNSCH.',
-      interests: 'cultura',
-      rating: 0, ratingCount: 0,
-    },
-  ];
+    /* =========================================================================
+       3. HELPERS
+       ========================================================================= */
+    const getUser = id => USERS.find(u => u.id === id);
+    const getPlace = id => PLACES.find(p => p.id === id);
+    const initials = n => n.split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
+    const stars = r => '★'.repeat(Math.round(r)) + '☆'.repeat(5 - Math.round(r));
+    const fmtDate = d => {
+      const dt = new Date(d);
+      if (isNaN(dt)) return d;
+      return dt.toLocaleString('es-PE', {
+        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+      });
+    };
+    const esc = s => String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
 
-  const PLACES = [
-    {
-      id: 'p1', name: 'Plaza de Armas de Ayacucho',
-      cat: 'CULTURA', dist: 'Ayacucho',
-      lat: -13.1606, lng: -74.2247,
-      desc: 'Corazón histórico de la ciudad, rodeada de casonas coloniales y la Catedral. Imperdible al atardecer.',
-      rating: 4.8, color: '#8b5cf6', emoji: '🏛️',
-    },
-    {
-      id: 'p2', name: 'Mirador del Cerro Acuchimay',
-      cat: 'MIRADOR', dist: 'Ayacucho',
-      lat: -13.1570, lng: -74.2190,
-      desc: 'Vista panorámica de la ciudad al atardecer. Sube en combi (20 min) o camina 40 min.',
-      rating: 4.7, color: '#f97316', emoji: '🌄',
-    },
-    {
-      id: 'p3', name: 'Templo de San Francisco de Asís',
-      cat: 'CULTURA', dist: 'Ayacucho',
-      lat: -13.1603, lng: -74.2240,
-      desc: 'Joyas del barroco andino con claustros y catacumbas.',
-      rating: 4.6, color: '#8b5cf6', emoji: '⛪',
-    },
-    {
-      id: 'p4', name: 'Complejo Arqueológico Wari',
-      cat: 'CULTURA', dist: 'Quinua',
-      lat: -13.0650, lng: -74.2000,
-      desc: 'Capital del imperio Wari, uno de los complejos preincaicos más grandes del Perú.',
-      rating: 4.9, color: '#eab308', emoji: '🏺',
-    },
-    {
-      id: 'p5', name: 'Santuario Pampa de Ayacucho',
-      cat: 'CULTURA', dist: 'Quinua',
-      lat: -13.0460, lng: -74.1260,
-      desc: 'Obelisco a la Batalla de Ayacucho (1824). Escenario de la independencia sudamericana.',
-      rating: 4.9, color: '#16a34a', emoji: '🗿',
-    },
-    {
-      id: 'p6', name: 'Aguas Turquesas de Millpu',
-      cat: 'NATURALEZA', dist: 'Huancaraylla',
-      lat: -13.4000, lng: -73.8500,
-      desc: 'Piscinas naturales de agua turquesa a 3h de Ayacucho. Trekking y paisaje de otro mundo.',
-      rating: 5.0, color: '#06b6d4', emoji: '🌊',
-    },
-    {
-      id: 'p7', name: 'Barrio de Santa Ana (artesanos)',
-      cat: 'ARTESANIA', dist: 'Ayacucho',
-      lat: -13.1640, lng: -74.2280,
-      desc: 'Talleres de retablos, cerámica y textiles. Ideal para comprar arte popular ayacuchano.',
-      rating: 4.5, color: '#ec4899', emoji: '🎨',
-    },
-  ];
+    const avatarHtml = (uid, size = 32) => {
+      const u = getUser(uid);
+      if (!u) return '';
+      return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size * 0.42}px">${initials(u.name)}</div>`;
+    };
 
-  const INITIAL_PLANS = [
-    {
-      id: 'pl1', title: 'Atardecer en Acuchimay',
-      host: 'u1', place: 'p2',
-      desc: 'Subimos en combi, vemos el atardecer y tomamos algo caliente. Ambiente relajado.',
-      dt: '2026-12-20T17:30', max: 5, status: 'OPEN', womenOnly: false,
-      parts: [{ u: 'u3', s: 'ACCEPTED' }, { u: 'u2', s: 'PENDING' }],
-    },
-    {
-      id: 'pl2', title: 'Tour Wari + Pampa de Ayacucho',
-      host: 'u3', place: 'p4',
-      desc: 'Salida temprano al complejo Wari y luego al obelisco de la Batalla. Llevar agua y bloqueador.',
-      dt: '2026-12-21T08:00', max: 4, status: 'OPEN', womenOnly: false,
-      parts: [{ u: 'u2', s: 'ACCEPTED' }],
-    },
-    {
-      id: 'pl3', title: 'Noche de arte en Santa Ana',
-      host: 'u1', place: 'p7',
-      desc: 'Recorrido por talleres de retablos y cerámica. Solo mujeres para ambiente seguro.',
-      dt: '2026-12-22T18:00', max: 6, status: 'OPEN', womenOnly: true,
-      parts: [],
-    },
-    {
-      id: 'pl4', title: 'Trekking a Millpu',
-      host: 'u2', place: 'p6',
-      desc: 'Salida 5am, regreso 8pm. Llevar buen calzado, agua y snacks. Tour compartido.',
-      dt: '2026-12-23T05:00', max: 8, status: 'OPEN', womenOnly: false,
-      parts: [],
-    },
-  ];
+    const currentUser = () => state.currentUserId ? getUser(state.currentUserId) : null;
+    const currentView = () => state.history[state.history.length - 1] || { page: 'places', params: {} };
 
-  const INITIAL_MSGS = {
-    pl1: [
-      { u: 'u1', t: '¡Hola! ¿Alguien ya ha subido al mirador?' },
-      { u: 'u3', t: 'Yo fui el mes pasado, el atardecer es espectacular 🔥' },
-      { u: 'u1', t: 'Perfecto Carmen, entonces tú nos guías 😄' },
-    ],
-    pl2: [
-      { u: 'u3', t: 'Saldremos puntuales a las 8am del terminal.' },
-      { u: 'u2', t: 'Perfecto, llevaré snacks para compartir.' },
-    ],
-    pl4: [{ u: 'u2', t: 'Confirmen asistencia antes del viernes porfa.' }],
-  };
+    /* =========================================================================
+       4. NAVEGACIÓN & NOTIFICACIONES
+       ========================================================================= */
+    function go(page, params = {}) {
+      cleanupMaps();
+      state.userMenuOpen = false;
+      state.notifOpen = false;
+      state.searchOpen = false;
+      state.searchQuery = '';
+      state.searchPlaces = [];
+      state.searchAddrs = [];
+      state.history.push({ page, params });
+      render();
+      window.scrollTo(0, 0);
+    }
 
-  const INITIAL_REVIEWS = {
-    p1: [
-      { u: 'u2', r: 5, c: 'Hermosa plaza, la catedral al atardecer es impresionante.' },
-      { u: 'u3', r: 5, c: 'Ambiente tranquilo, ideal para caminar.' },
-    ],
-    p4: [{ u: 'u2', r: 5, c: 'Wari es impresionante, un imperio perdido.' }],
-    p6: [{ u: 'u3', r: 5, c: 'Millpu es mágico. Ve temprano para evitar aglomeración.' }],
-  };
+    function goTab(page) {
+      cleanupMaps();
+      state.userMenuOpen = false;
+      state.notifOpen = false;
+      state.history = [{ page, params: {} }];
+      render();
+      window.scrollTo(0, 0);
+    }
 
-  const CATS = [
-    { k: '',           l: 'Todos',      e: '🌎' },
-    { k: 'CULTURA',    l: 'Cultura',    e: '🏛️' },
-    { k: 'NATURALEZA', l: 'Naturaleza', e: '🌊' },
-    { k: 'MIRADOR',    l: 'Miradores',  e: '🌄' },
-    { k: 'ARTESANIA',  l: 'Artesanía',  e: '🎨' },
-  ];
+    function back() {
+      cleanupMaps();
+      if (state.history.length > 1) state.history.pop();
+      render();
+      window.scrollTo(0, 0);
+    }
 
-  /* ==========================================================================
-     3. HELPERS
-     ========================================================================== */
-  const stars     = (r) => '★'.repeat(Math.round(r)) + '☆'.repeat(5 - Math.round(r));
-  const fmtDate   = (d) => new Date(d).toLocaleString('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  const initials  = (n) => n.split(' ').map(x => x[0]).slice(0, 2).join('');
-  const getUser   = (id) => USERS.find(u => u.id === id);
-  const getPlace  = (id) => PLACES.find(p => p.id === id);
+    function notify(t, b) {
+      state.toast = { t, b };
+      state.notifications.unshift({ id: Date.now(), t, b });
+      state.notifications = state.notifications.slice(0, 20);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        state.toast = null;
+        const el = document.getElementById('toast-host');
+        if (el) el.innerHTML = '';
+      }, 3200);
+      const host = document.getElementById('toast-host');
+      if (host) {
+        host.innerHTML = `<div class="toast"><b>${esc(t)}</b>${esc(b)}</div>`;
+      }
+    }
 
-  /* ==========================================================================
-     4. ÁTOMOS
-     ========================================================================== */
+    function cleanupMaps() {
+      if (generalMap) { try { generalMap.remove(); } catch {} generalMap = null; }
+      if (routeMap) { try { routeMap.remove(); } catch {} routeMap = null; }
+      routeRequestToken++;
+    }
 
-  /** Avatar con iniciales */
-  function Avatar({ uid, size = 32 }) {
-    const u = getUser(uid);
-    if (!u) return null;
-    return (
-      <div className="avatar" style={{ width: size, height: size, fontSize: size * 0.42 }}>
-        {initials(u.name)}
-      </div>
-    );
-  }
+    /* =========================================================================
+       5. LOGIN / CAMBIO DE USUARIO
+       ========================================================================= */
+    function renderLogin() {
+      return `
+        <div class="page fade-in" style="padding:20px">
+          <div style="text-align:center;margin:20px 0 26px">
+            <div class="fade-up" style="font-size:64px;margin-bottom:8px">🏔️</div>
+            <h2 class="fade-up" style="font-size:24px;animation-delay:.08s">Ayacucho Comparte</h2>
+            <p class="fade-up" style="color:#64748b;animation-delay:.14s">Guía turística + planes con desconocidos</p>
+          </div>
 
-  /** Toast flotante */
-  function Toast({ data }) {
-    if (!data) return null;
-    return (
-      <div className="toast">
-        <b>{data.t}</b>{data.b}
-      </div>
-    );
-  }
+          <h3 class="fade-up" style="margin-bottom:10px">Elige un usuario para simular:</h3>
 
-  /* ==========================================================================
-     5. BARRA DE BÚSQUEDA CON AUTOCOMPLETADO
-     ========================================================================== */
-  function SearchBar({ navigate }) {
-    const [q, setQ]           = useState('');
-    const [places, setPlaces] = useState([]);
-    const [addrs, setAddrs]   = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [focused, setFocused] = useState(false);
+          ${USERS.map((u, i) => `
+            <div class="ucard fade-up" style="animation-delay:${0.2 + i * 0.06}s" onclick="login('${u.id}')">
+              ${avatarHtml(u.id, 44)}
+              <div style="flex:1">
+                <div style="font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px">
+                  ${esc(u.name)}
+                  <span class="chip" style="background:${u.gender === 'F' ? '#fce7f3' : '#e0f2fe'};color:${u.gender === 'F' ? '#be185d' : '#0369a1'}">
+                    ${u.gender === 'F' ? 'Mujer' : 'Hombre'}
+                  </span>
+                </div>
+                <small style="display:block;margin-top:2px">${esc(u.bio)}</small>
+                <div style="margin-top:4px">
+                  <span class="stars">${stars(u.rating)}</span>
+                  <small>${u.rating > 0 ? `${u.rating} (${u.ratingCount})` : 'sin calificaciones'}</small>
+                </div>
+              </div>
+            </div>
+          `).join('')}
 
-    /* Debounce: busca en la guía local + Nominatim */
-    useEffect(() => {
-      if (!q.trim() || q.length < 2) {
-        setPlaces([]);
-        setAddrs([]);
-        setLoading(false);
+          <p style="margin-top:16px;text-align:center;font-size:12px;color:#94a3b8">
+            💡 Puedes cambiar de usuario en cualquier momento desde el menú superior.
+          </p>
+        </div>
+      `;
+    }
+
+    function login(uid) {
+      state.currentUserId = uid;
+      state.history = [{ page: 'places', params: {} }];
+      render();
+      notify('👋 ¡Bienvenido/a!', `${getUser(uid).name} — explora Ayacucho`);
+    }
+
+    function switchUser(uid) {
+      if (uid === state.currentUserId) return;
+      state.currentUserId = uid;
+      state.history = [{ page: 'places', params: {} }];
+      render();
+      notify('🔀 Usuario cambiado', `Ahora eres ${getUser(uid).name}`);
+    }
+
+    function logout() {
+      state.currentUserId = null;
+      state.history = [];
+      cleanupMaps();
+      render();
+    }
+
+    /* =========================================================================
+       6. BÚSQUEDA (GUÍA LOCAL + NOMINATIM)
+       ========================================================================= */
+    function onSearchInput(val) {
+      state.searchQuery = val;
+      state.searchOpen = val.trim().length >= 2;
+      clearTimeout(searchTimer);
+
+      const clearBtn = document.getElementById('search-clear');
+      if (clearBtn) clearBtn.style.display = val ? 'flex' : 'none';
+
+      if (val.trim().length < 2) {
+        state.searchPlaces = [];
+        state.searchAddrs = [];
+        state.searchLoading = false;
+        renderSearchDropdown();
         return;
       }
 
-      setLoading(true);
-      const timer = setTimeout(async () => {
-        /* Búsqueda local en la guía */
-        const local = PLACES.filter(p =>
-          p.name.toLowerCase().includes(q.toLowerCase()) ||
-          p.cat.toLowerCase().includes(q.toLowerCase()) ||
-          p.dist.toLowerCase().includes(q.toLowerCase())
-        ).slice(0, 4);
-        setPlaces(local);
+      state.searchLoading = true;
+      renderSearchDropdown();
 
-        /* Búsqueda de direcciones en Nominatim */
+      searchTimer = setTimeout(async () => {
+        const q = val.trim().toLowerCase();
+        const local = PLACES.filter(p =>
+          p.name.toLowerCase().includes(q) ||
+          p.cat.toLowerCase().includes(q) ||
+          p.dist.toLowerCase().includes(q)
+        ).slice(0, 4);
+
+        let addrs = [];
         try {
           const res = await fetch(
-            `https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=pe&q=${encodeURIComponent(q + ', Ayacucho')}`,
+            `https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=pe&q=${encodeURIComponent(val.trim() + ', Ayacucho')}`,
             { headers: { 'Accept-Language': 'es' } }
           );
-          const data = await res.json();
-          setAddrs(data);
+          addrs = await res.json();
         } catch {
-          setAddrs([]);
+          addrs = [];
         }
-        setLoading(false);
+
+        if (state.searchQuery !== val) return;
+        state.searchPlaces = local;
+        state.searchAddrs = addrs;
+        state.searchLoading = false;
+        renderSearchDropdown();
       }, 350);
+    }
 
-      return () => clearTimeout(timer);
-    }, [q]);
+    function renderSearchDropdown() {
+      const el = document.getElementById('search-dropdown');
+      if (!el) return;
+      if (!state.searchOpen) {
+        el.innerHTML = '';
+        return;
+      }
 
-    const pickPlace = (p) => {
-      setQ(''); setPlaces([]); setAddrs([]); setFocused(false);
-      navigate('place', { id: p.id });
-    };
+      let html = '';
+      if (state.searchLoading && state.searchPlaces.length === 0 && state.searchAddrs.length === 0) {
+        html = `<div style="padding:20px;text-align:center;color:#94a3b8;font-size:13px"><span class="spin">🔍</span> Buscando…</div>`;
+      }
 
-    const pickAddr = (a) => {
-      setQ(''); setPlaces([]); setAddrs([]); setFocused(false);
-      navigate('navigate', {
-        lat: Number(a.lat), lng: Number(a.lon),
-        name: a.display_name.split(',')[0],
+      if (state.searchPlaces.length > 0) {
+        html += `<div class="dd-section">📍 Guía turística</div>`;
+        html += state.searchPlaces.map(p => `
+          <div class="dd-item" onclick="pickSearchPlace('${p.id}')">
+            <div style="width:36px;height:36px;border-radius:10px;background:${p.color}22;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">${p.emoji}</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</div>
+              <div style="font-size:11px;color:#64748b">${esc(p.cat)} · ${esc(p.dist)}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      if (state.searchAddrs.length > 0) {
+        html += `<div class="dd-section">🗺️ Direcciones</div>`;
+        html += state.searchAddrs.map((a, i) => `
+          <div class="dd-item" onclick="pickSearchAddr(${i})">
+            <div style="width:36px;height:36px;border-radius:10px;background:#fef3c7;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">📍</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.display_name.split(',')[0])}</div>
+              <div style="font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.display_name)}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      if (!state.searchLoading && state.searchPlaces.length === 0 && state.searchAddrs.length === 0 && state.searchQuery.length >= 2) {
+        html = `<div style="padding:20px;text-align:center;color:#94a3b8;font-size:13px">No encontramos "${esc(state.searchQuery)}". Prueba otro término.</div>`;
+      }
+
+      el.innerHTML = `<div class="dropdown slide-down">${html}</div>`;
+    }
+
+    function clearSearch() {
+      state.searchQuery = '';
+      state.searchOpen = false;
+      state.searchPlaces = [];
+      state.searchAddrs = [];
+      const input = document.getElementById('search-input');
+      if (input) input.value = '';
+      const clearBtn = document.getElementById('search-clear');
+      if (clearBtn) clearBtn.style.display = 'none';
+      renderSearchDropdown();
+    }
+
+    function pickSearchPlace(id) {
+      clearSearch();
+      go('place', { id });
+    }
+
+    function pickSearchAddr(index) {
+      const a = state.searchAddrs[index];
+      if (!a) return;
+      clearSearch();
+      go('navigate', {
+        lat: Number(a.lat),
+        lng: Number(a.lon),
+        name: a.display_name.split(',')[0]
       });
-    };
+    }
 
-    const showDD = focused && q.length >= 2 && (places.length + addrs.length > 0 || loading);
+    /* =========================================================================
+       7. VISTA: GUÍA DE LUGARES
+       ========================================================================= */
+    function setCategory(cat) {
+      state.activeCat = cat;
+      render();
+    }
 
-    return (
-      <div style={{ position: 'relative' }}>
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 10,
-          background: '#fff',
-          border: focused ? '1.5px solid #0ea5e9' : '1px solid #e2e8f0',
-          borderRadius: 14, padding: '11px 14px',
-          boxShadow: focused ? '0 4px 20px rgba(14,165,233,.18)' : '0 1px 4px rgba(0,0,0,.04)',
-          transition: 'all .2s',
-        }}>
-          <Icon name="search" size={18} color="#64748b" />
-          <input
-            value={q}
-            onChange={e => setQ(e.target.value)}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setTimeout(() => setFocused(false), 250)}
-            placeholder="Buscar lugar o dirección…"
-            style={{
-              flex: 1, border: 'none', outline: 'none',
-              fontSize: 14, background: 'transparent',
-              padding: 0, boxShadow: 'none',
-            }}
-          />
-          {q && (
-            <button
-              onClick={() => { setQ(''); setPlaces([]); setAddrs([]); }}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}
-            >
-              <Icon name="x" size={16} color="#64748b" />
-            </button>
-          )}
-        </div>
+    function renderPlaces() {
+      const list = state.activeCat
+        ? PLACES.filter(p => p.cat === state.activeCat)
+        : PLACES;
 
-        {showDD && (
-          <div className="dropdown slide-down">
-            {loading && places.length === 0 && addrs.length === 0 && (
-              <div style={{ padding: 20, textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
-                <span className="spin" style={{ marginRight: 6 }}>🔍</span> Buscando…
+      return `
+        <div class="page fade-in">
+          <div class="fade-up" style="margin-bottom:12px">
+            <h2 style="font-size:22px">🏔️ Guía de Ayacucho</h2>
+            <p style="font-size:13px;color:#64748b">Descubre la ciudad y sus alrededores</p>
+          </div>
+
+          <div class="search-wrap fade-up" style="animation-delay:.05s">
+            <div class="search-box">
+              <span>🔍</span>
+              <input id="search-input"
+                     type="text"
+                     placeholder="Buscar lugar o dirección…"
+                     value="${esc(state.searchQuery)}"
+                     oninput="onSearchInput(this.value)"
+                     onfocus="state.searchOpen = this.value.trim().length >= 2; renderSearchDropdown()"
+                     autocomplete="off" />
+              <button id="search-clear"
+                      onclick="clearSearch()"
+                      style="display:${state.searchQuery ? 'flex' : 'none'};background:none;border:none;cursor:pointer;font-size:15px;color:#64748b">
+                ✕
+              </button>
+            </div>
+            <div id="search-dropdown"></div>
+          </div>
+
+          <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px">
+            ${CATS.map((c, i) => `
+              <button onclick="setCategory('${c.k}')"
+                      class="fade-up"
+                      style="animation-delay:${0.08 + i * 0.03}s;flex-shrink:0;padding:8px 14px;border-radius:999px;border:none;cursor:pointer;font-size:12.5px;font-weight:700;
+                             background:${state.activeCat === c.k ? 'linear-gradient(135deg,#0ea5e9,#0284c7)' : '#f1f5f9'};
+                             color:${state.activeCat === c.k ? '#fff' : '#475569'};
+                             box-shadow:${state.activeCat === c.k ? '0 4px 12px rgba(14,165,233,.35)' : 'none'};
+                             display:flex;align-items:center;gap:5px">
+                <span>${c.e}</span> ${c.l}
+              </button>
+            `).join('')}
+          </div>
+
+          ${list.length === 0 ? `
+            <div class="empty">
+              <div style="font-size:48px;margin-bottom:8px">🔍</div>
+              <p>No hay lugares en esta categoría</p>
+            </div>
+          ` : list.map((p, i) => `
+            <div class="card place-card fade-up" style="animation-delay:${i * 0.05}s" onclick="go('place',{id:'${p.id}'})">
+              <div class="place-img" style="background:linear-gradient(135deg,${p.color},${p.color}88)">
+                <span style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))">${p.emoji}</span>
               </div>
-            )}
-
-            {places.length > 0 && (
-              <>
-                <div className="dd-section">📍 Guía turística</div>
-                {places.map(p => (
-                  <div key={p.id} className="dd-item" onMouseDown={() => pickPlace(p)}>
-                    <div style={{
-                      width: 36, height: 36, borderRadius: 10,
-                      background: p.color + '22',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 16, flexShrink: 0,
-                    }}>
-                      {p.emoji}
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {p.name}
-                      </div>
-                      <div style={{ fontSize: 11, color: '#64748b' }}>
-                        {p.cat} · {p.dist}
-                      </div>
-                    </div>
+              <div style="padding:12px">
+                <div class="row" style="margin-bottom:6px">
+                  <h3 style="flex:1;margin:0;font-size:15.5px">${esc(p.name)}</h3>
+                  <div class="row" style="gap:3px;color:#f59e0b;font-weight:700;font-size:13px">
+                    <span>★</span> ${p.rating.toFixed(1)}
                   </div>
-                ))}
-              </>
-            )}
+                </div>
+                <div class="row" style="margin-bottom:6px;gap:6px">
+                  <span class="chip">${p.cat}</span>
+                  <small>📍 ${esc(p.dist)}</small>
+                </div>
+                <p style="font-size:12.5px;margin:0">${esc(p.desc.slice(0, 80))}…</p>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
 
-            {addrs.length > 0 && (
-              <>
-                <div className="dd-section">🗺️ Direcciones</div>
-                {addrs.map((a, i) => (
-                  <div key={i} className="dd-item" onMouseDown={() => pickAddr(a)}>
-                    <div style={{
-                      width: 36, height: 36, borderRadius: 10,
-                      background: '#fef3c7',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 16, flexShrink: 0,
-                    }}>
-                      📍
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {a.display_name.split(',')[0]}
-                      </div>
-                      <div style={{ fontSize: 11, color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {a.display_name}
-                      </div>
-                    </div>
+    /* =========================================================================
+       8. VISTA: DETALLE DEL LUGAR
+       ========================================================================= */
+    function renderPlaceDetail(id) {
+      const p = getPlace(id);
+      if (!p) return `<div class="page"><p>Lugar no encontrado</p><button class="btn" onclick="back()">Volver</button></div>`;
+
+      const rs = state.reviews[id] || [];
+      return `
+        <div class="page fade-in">
+          <button class="btn ghost" onclick="back()" style="margin-bottom:10px">← Volver</button>
+
+          <div class="fade-up" style="height:170px;border-radius:14px;margin-bottom:14px;
+               background:linear-gradient(135deg,${p.color},${p.color}88);
+               display:flex;align-items:center;justify-content:center;font-size:70px;
+               box-shadow:0 8px 24px ${p.color}55">
+            <span style="filter:drop-shadow(0 2px 6px rgba(0,0,0,.3))">${p.emoji}</span>
+          </div>
+
+          <h2 class="fade-up" style="animation-delay:.04s">${esc(p.name)}</h2>
+
+          <div class="row fade-up" style="animation-delay:.08s;margin-bottom:10px">
+            <span class="chip">${p.cat}</span>
+            <small>📍 ${esc(p.dist)}</small>
+            <span style="margin-left:auto" class="stars">${stars(p.rating)} ${p.rating.toFixed(1)}</span>
+          </div>
+
+          <p class="fade-up" style="animation-delay:.12s;font-size:14px;line-height:1.6;margin-bottom:14px">
+            ${esc(p.desc)}
+          </p>
+
+          <button class="btn lg fade-up"
+                  style="animation-delay:.16s;background:linear-gradient(135deg,#16a34a,#15803d);box-shadow:0 6px 20px rgba(22,163,74,.35);margin-bottom:16px"
+                  onclick="go('navigate',{lat:${p.lat},lng:${p.lng},name:'${esc(p.name)}'})">
+            🧭 Cómo llegar 📍
+          </button>
+
+          <div class="card fade-up" style="animation-delay:.2s">
+            <h3>💬 Reseñas (${rs.length})</h3>
+
+            <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #e2e8f0">
+              <div class="row" style="margin-bottom:8px">
+                <select id="review-rating" style="width:90px;margin:0">
+                  ${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${'★'.repeat(n)}</option>`).join('')}
+                </select>
+                <input id="review-comment" placeholder="Tu comentario…" style="flex:1;margin:0" />
+              </div>
+              <button class="btn" style="width:100%" onclick="submitReview('${p.id}')">Publicar reseña</button>
+            </div>
+
+            ${rs.length === 0 ? `<p style="text-align:center;color:#94a3b8;font-size:13px">Sé el primero en opinar</p>` : ''}
+
+            ${rs.map((x, i) => {
+              const u = getUser(x.u);
+              return `
+                <div class="fade-up" style="padding:10px 0;border-top:${i ? '1px solid #f1f5f9' : '0'}">
+                  <div class="row" style="margin-bottom:4px">
+                    ${avatarHtml(x.u, 24)}
+                    <b style="font-size:13px">${esc(u ? u.name : 'Anónimo')}</b>
+                    <span class="stars" style="margin-left:auto;font-size:13px">${stars(x.r)}</span>
                   </div>
-                ))}
-              </>
-            )}
-
-            {!loading && places.length === 0 && addrs.length === 0 && q.length >= 2 && (
-              <div style={{ padding: 20, textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
-                No encontramos "{q}". Prueba con otro término.
-              </div>
-            )}
+                  <p style="margin-left:32px;font-size:13px">${esc(x.c)}</p>
+                </div>
+              `;
+            }).join('')}
           </div>
-        )}
-      </div>
-    );
-  }
+        </div>
+      `;
+    }
 
-  /* ==========================================================================
-     6. PÁGINA: LOGIN
-     ========================================================================== */
-  function Login({ onLogin }) {
-    return (
-      <div className="page fade-in" style={{ padding: 20 }}>
-        <div style={{ textAlign: 'center', margin: '20px 0 26px' }}>
-          <div className="fade-up" style={{ fontSize: 64, marginBottom: 8 }}>🏔️</div>
-          <h2 className="fade-up" style={{ fontSize: 24, animationDelay: '.1s' }}>
-            Ayacucho Comparte
-          </h2>
-          <p className="fade-up" style={{ color: '#64748b', animationDelay: '.15s' }}>
-            Guía turística + planes con desconocidos
+    function submitReview(placeId) {
+      const ratingEl = document.getElementById('review-rating');
+      const commentEl = document.getElementById('review-comment');
+      const rating = Number(ratingEl ? ratingEl.value : 5);
+      const comment = (commentEl ? commentEl.value : '').trim();
+      if (!comment) return notify('⚠️ Falta comentario', 'Escribe tu opinión primero');
+
+      if (!state.reviews[placeId]) state.reviews[placeId] = [];
+      state.reviews[placeId].unshift({ u: state.currentUserId, r: rating, c: comment });
+      render();
+      notify('✅ Reseña publicada', 'Gracias por tu opinión');
+    }
+
+    /* =========================================================================
+       9. VISTA: CÓMO LLEGAR (MAPA + RUTA OSRM)
+       ========================================================================= */
+    function renderNavigate(params) {
+      return `
+        <div class="page fade-in">
+          <button class="btn ghost" onclick="back()" style="margin-bottom:10px">← Volver</button>
+          <h2 class="fade-up">🧭 Cómo llegar</h2>
+          <p class="fade-up" style="margin-bottom:12px">
+            Destino: <b style="color:#0f172a">${esc(params.name || 'Destino')}</b>
           </p>
-        </div>
 
-        <h3 className="fade-up" style={{ animationDelay: '.2s', marginBottom: 10 }}>
-          Elige un usuario para simular:
-        </h3>
+          <div id="route-warning"></div>
 
-        {USERS.map((u, i) => (
-          <div
-            key={u.id}
-            className="ucard fade-up"
-            style={{ animationDelay: `.${25 + i * 8}s` }}
-            onClick={() => onLogin(u.id)}
-          >
-            <Avatar uid={u.id} size={44} />
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
-                {u.name}
-                <span
-                  className="chip"
-                  style={{
-                    background: u.gender === 'F' ? '#fce7f3' : '#e0f2fe',
-                    color: u.gender === 'F' ? '#be185d' : '#0369a1',
-                  }}
-                >
-                  {u.gender === 'F' ? 'Mujer' : 'Hombre'}
-                </span>
-              </div>
-              <small style={{ display: 'block', marginTop: 2 }}>{u.bio}</small>
-              <div style={{ marginTop: 4 }}>
-                <span className="stars">{stars(u.rating)}</span>
-                <small> {u.rating > 0 ? `${u.rating} (${u.ratingCount})` : 'sin calificaciones'}</small>
-              </div>
-            </div>
+          <div id="route-map" class="map-box fade-up" style="animation-delay:.08s"></div>
+
+          <div id="route-loading" class="fade-in" style="text-align:center;padding:12px;color:#64748b;font-size:13px">
+            <span class="spin">🔄</span> Obteniendo ubicación y calculando ruta…
           </div>
-        ))}
 
-        <p style={{ marginTop: 16, textAlign: 'center', fontSize: 12, color: '#94a3b8' }}>
-          💡 Puedes cambiar de usuario en cualquier momento desde el menú superior.
-        </p>
-      </div>
-    );
-  }
+          <div id="route-result"></div>
 
-  /* ==========================================================================
-     7. PÁGINA: GUÍA DE LUGARES
-     ========================================================================== */
-  function PlacesPage({ navigate }) {
-    const [places, setPlaces]   = useState([]);
-    const [cat, setCat]         = useState('');
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-      setLoading(true);
-      setTimeout(() => {
-        const list = cat ? PLACES.filter(p => p.cat === cat) : PLACES;
-        setPlaces(list);
-        setLoading(false);
-      }, 200);
-    }, [cat]);
-
-    return (
-      <div className="page fade-in">
-        <div className="fade-up" style={{ marginBottom: 14 }}>
-          <h2 style={{ fontSize: 22 }}>🏔️ Guía de Ayacucho</h2>
-          <p style={{ fontSize: 13, color: '#64748b' }}>
-            Descubre la ciudad y sus alrededores
-          </p>
-        </div>
-
-        <div className="fade-up" style={{ marginBottom: 14, animationDelay: '.05s' }}>
-          <SearchBar navigate={navigate} />
-        </div>
-
-        {/* Filtros por categoría */}
-        <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 8, marginBottom: 8 }}>
-          {CATS.map((c, i) => (
-            <button
-              key={c.k}
-              onClick={() => setCat(c.k)}
-              className="fade-up"
-              style={{
-                animationDelay: `.${10 + i * 3}s`,
-                flexShrink: 0, padding: '8px 14px', borderRadius: 999,
-                border: 'none', cursor: 'pointer',
-                fontSize: 12.5, fontWeight: 700, fontFamily: 'inherit',
-                background: cat === c.k ? 'linear-gradient(135deg,#0ea5e9,#0284c7)' : '#f1f5f9',
-                color: cat === c.k ? '#fff' : '#475569',
-                boxShadow: cat === c.k ? '0 4px 12px rgba(14,165,233,.35)' : 'none',
-                transition: 'all .2s',
-                display: 'flex', alignItems: 'center', gap: 5,
-              }}
-            >
-              <span>{c.e}</span> {c.l}
-            </button>
-          ))}
-        </div>
-
-        {/* Skeleton loader */}
-        {loading && (
-          <div style={{ display: 'grid', gap: 12 }}>
-            {[0, 1, 2].map(i => (
-              <div key={i} className="card" style={{ padding: 0, overflow: 'hidden' }}>
-                <div className="skeleton" style={{ height: 130 }} />
-                <div style={{ padding: 12 }}>
-                  <div className="skeleton" style={{ height: 16, width: '70%', marginBottom: 8 }} />
-                  <div className="skeleton" style={{ height: 12, width: '90%' }} />
-                </div>
-              </div>
-            ))}
+          <div class="fade-up" style="margin-top:14px;padding:12px;background:#f0f9ff;border-radius:12px;border:1px solid #bae6fd;font-size:12.5px;color:#0c4a6e">
+            💡 <b>Consejo:</b> La ruta mostrada es en auto. Para caminar o transporte público, abre Google Maps y cambia el modo de viaje.
           </div>
-        )}
-
-        {/* Lista vacía */}
-        {!loading && places.length === 0 && (
-          <div className="empty">
-            <div style={{ fontSize: 48, marginBottom: 8 }}>🔍</div>
-            <p>No hay lugares en esta categoría</p>
-          </div>
-        )}
-
-        {/* Lista de lugares */}
-        {!loading && places.map((p, i) => (
-          <div
-            key={p.id}
-            className="card place-card fade-up"
-            style={{ animationDelay: `${i * 0.05}s` }}
-            onClick={() => navigate('place', { id: p.id })}
-          >
-            <div
-              className="place-img"
-              style={{ background: `linear-gradient(135deg, ${p.color}, ${p.color}88)` }}
-            >
-              <span style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,.3))' }}>{p.emoji}</span>
-            </div>
-            <div style={{ padding: 12 }}>
-              <div className="row" style={{ marginBottom: 6 }}>
-                <h3 style={{ flex: 1, margin: 0, fontSize: 15.5 }}>{p.name}</h3>
-                <div className="row" style={{ gap: 3, color: '#f59e0b', fontWeight: 700, fontSize: 13 }}>
-                  <Icon name="star" size={14} color="#f59e0b" /> {p.rating.toFixed(1)}
-                </div>
-              </div>
-              <div className="row" style={{ marginBottom: 6, gap: 6 }}>
-                <span className="chip">{p.cat}</span>
-                <small style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-                  <Icon name="pin" size={11} color="#64748b" /> {p.dist}
-                </small>
-              </div>
-              <p style={{ fontSize: 12.5, margin: 0 }}>{p.desc.slice(0, 80)}…</p>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  /* ==========================================================================
-     8. PÁGINA: DETALLE DE LUGAR
-     ========================================================================== */
-  function PlaceDetail({ id, navigate, back, reviews, addReview, currentUser }) {
-    const p  = getPlace(id);
-    const rs = reviews[id] || [];
-    const [r, setR] = useState(5);
-    const [c, setC] = useState('');
-
-    const send = (e) => {
-      e.preventDefault();
-      if (!c.trim()) return;
-      addReview(id, { u: currentUser.id, r: Number(r), c: c.trim() });
-      setC('');
-    };
-
-    return (
-      <div className="page fade-in">
-        <button
-          className="btn ghost"
-          onClick={back}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 12 }}
-        >
-          <Icon name="back" size={18} /> Volver
-        </button>
-
-        <div
-          className="fade-up"
-          style={{
-            height: 180, borderRadius: 14, marginBottom: 14,
-            background: `linear-gradient(135deg, ${p.color}, ${p.color}88)`,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 72,
-            boxShadow: `0 8px 24px ${p.color}55`,
-          }}
-        >
-          <span style={{ filter: 'drop-shadow(0 2px 6px rgba(0,0,0,.3))' }}>{p.emoji}</span>
         </div>
+      `;
+    }
 
-        <h2 className="fade-up" style={{ animationDelay: '.05s' }}>{p.name}</h2>
+    function initRouteMap(params) {
+      if (typeof L === 'undefined') {
+        const box = document.getElementById('route-map');
+        if (box) box.innerHTML = '<div style="padding:24px;text-align:center;color:#64748b">No se pudo cargar el mapa (revisa tu conexión).</div>';
+        const loading = document.getElementById('route-loading');
+        if (loading) loading.style.display = 'none';
+        renderRouteFallbackButton(params);
+        return;
+      }
 
-        <div className="row fade-up" style={{ animationDelay: '.1s', marginBottom: 10 }}>
-          <span className="chip">{p.cat}</span>
-          <small style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            <Icon name="pin" size={12} color="#64748b" /> {p.dist}
-          </small>
-          <span style={{ marginLeft: 'auto' }} className="stars">
-            {stars(p.rating)} {p.rating.toFixed(1)}
-          </span>
-        </div>
+      const dest = { lat: Number(params.lat), lng: Number(params.lng), name: params.name || 'Destino' };
+      const token = ++routeRequestToken;
 
-        <p
-          className="fade-up"
-          style={{ animationDelay: '.15s', fontSize: 14, lineHeight: 1.6, marginBottom: 14 }}
-        >
-          {p.desc}
-        </p>
+      const startWithOrigin = (origin, originSource) => {
+        if (token !== routeRequestToken) return;
+        const mapEl = document.getElementById('route-map');
+        if (!mapEl) return;
 
-        <button
-          className="btn lg fade-up"
-          style={{
-            animationDelay: '.2s',
-            background: 'linear-gradient(135deg,#16a34a,#15803d)',
-            boxShadow: '0 6px 20px rgba(22,163,74,.35)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-            marginBottom: 16,
-          }}
-          onClick={() => navigate('navigate', { lat: p.lat, lng: p.lng, name: p.name })}
-        >
-          <Icon name="nav" size={18} color="#fff" /> Cómo llegar 📍
-        </button>
+        routeMap = L.map(mapEl, { zoomControl: true }).setView([dest.lat, dest.lng], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap'
+        }).addTo(routeMap);
 
-        {/* Reseñas */}
-        <div className="card fade-up" style={{ animationDelay: '.25s' }}>
-          <h3>💬 Reseñas ({rs.length})</h3>
+        const originIcon = L.divIcon({
+          className: '',
+          html: '<div style="width:26px;height:26px;border-radius:50%;background:#16a34a;border:3px solid #fff;box-shadow:0 2px 10px rgba(22,163,74,.5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px">🚶</div>',
+          iconSize: [26, 26], iconAnchor: [13, 13]
+        });
+        const destIcon = L.divIcon({
+          className: '',
+          html: '<div style="width:32px;height:32px;border-radius:50%;background:#dc2626;border:3px solid #fff;box-shadow:0 2px 10px rgba(220,38,38,.5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px">📍</div>',
+          iconSize: [32, 32], iconAnchor: [16, 32]
+        });
 
-          <form onSubmit={send} style={{ marginBottom: 14, paddingBottom: 14, borderBottom: '1px solid #e2e8f0' }}>
-            <div className="row" style={{ marginBottom: 8 }}>
-              <select value={r} onChange={e => setR(e.target.value)} style={{ width: 90 }}>
-                {[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{'★'.repeat(n)}</option>)}
-              </select>
-              <input
-                placeholder="Tu comentario…"
-                value={c}
-                onChange={e => setC(e.target.value)}
-                style={{ flex: 1 }}
-              />
-            </div>
-            <button className="btn" type="submit" style={{ width: '100%' }}>
-              Publicar reseña
-            </button>
-          </form>
+        L.marker([origin.lat, origin.lng], { icon: originIcon }).addTo(routeMap).bindPopup('Tu ubicación');
+        L.marker([dest.lat, dest.lng], { icon: destIcon }).addTo(routeMap).bindPopup(`<b>${esc(dest.name)}</b>`);
 
-          {rs.length === 0 && (
-            <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
-              Sé el primero en opinar
-            </p>
-          )}
+        if (originSource === 'fallback') {
+          const w = document.getElementById('route-warning');
+          if (w) w.innerHTML = `<div style="margin-bottom:10px;padding:10px 12px;background:#fef3c7;border-radius:10px;font-size:12px;color:#92400e">⚠️ Sin acceso a GPS. La ruta parte desde la Plaza de Armas.</div>`;
+        }
 
-          {rs.map((x, i) => {
-            const u = getUser(x.u);
-            return (
-              <div
-                key={i}
-                className="fade-up"
-                style={{ padding: '10px 0', borderTop: i ? '1px solid #f1f5f9' : 0, animationDelay: `${i * 0.05}s` }}
-              >
-                <div className="row" style={{ marginBottom: 4 }}>
-                  <Avatar uid={x.u} size={26} />
-                  <b style={{ fontSize: 13 }}>{u.name}</b>
-                  <span className="stars" style={{ marginLeft: 'auto', fontSize: 13 }}>
-                    {stars(x.r)}
-                  </span>
-                </div>
-                <p style={{ marginLeft: 34, fontSize: 13 }}>{x.c}</p>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
+        fetch(`https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`)
+          .then(r => r.json())
+          .then(data => {
+            if (token !== routeRequestToken) return;
+            const loading = document.getElementById('route-loading');
+            if (loading) loading.style.display = 'none';
 
-  /* ==========================================================================
-     9. PÁGINA: CÓMO LLEGAR (MAPA + RUTA REAL)
-     ========================================================================== */
-  function NavigatePage({ params, back }) {
-    const dest = { lat: params.lat, lng: params.lng, name: params.name };
-    const [origin, setOrigin]       = useState(null);
-    const [originSrc, setOriginSrc] = useState('gps');
-    const [route, setRoute]         = useState(null);
-    const [loading, setLoading]     = useState(true);
-    const [error, setError]         = useState(null);
+            if (data.code === 'Ok' && data.routes && data.routes.length) {
+              const route = data.routes[0];
+              const coords = route.geometry.coordinates.map(c => [c[1], c[0]]);
+              L.polyline(coords, { color: '#0ea5e9', weight: 5, opacity: .85, lineCap: 'round' }).addTo(routeMap);
+              routeMap.fitBounds(L.latLngBounds(coords), { padding: [40, 40] });
 
-    const containerRef = useRef(null);
-    const mapRef       = useRef(null);
+              const km = (route.distance / 1000).toFixed(1);
+              const min = Math.round(route.duration / 60);
+              const gmapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lng}&destination=${dest.lat},${dest.lng}&travelmode=driving`;
 
-    /* 1) Obtener ubicación del usuario (o Plaza de Armas como fallback) */
-    useEffect(() => {
+              const resEl = document.getElementById('route-result');
+              if (resEl) {
+                resEl.innerHTML = `
+                  <div class="fade-up">
+                    <div style="display:flex;gap:10px;margin-top:14px">
+                      <div class="stat-widget" style="background:linear-gradient(135deg,#f0f9ff,#e0f2fe);border:1px solid #bae6fd">
+                        <div style="font-size:20px;margin-bottom:4px">🛣️</div>
+                        <div class="value" style="color:#0369a1">${km}</div>
+                        <div class="label" style="color:#0c4a6e">km</div>
+                      </div>
+                      <div class="stat-widget" style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1px solid #86efac">
+                        <div style="font-size:20px;margin-bottom:4px">⏱️</div>
+                        <div class="value" style="color:#166534">${min}</div>
+                        <div class="label" style="color:#14532d">minutos</div>
+                      </div>
+                    </div>
+                    <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:12px;text-decoration:none">
+                      <button class="btn lg" style="background:linear-gradient(135deg,#0ea5e9,#0284c7);box-shadow:0 6px 20px rgba(14,165,233,.4)">
+                        🧭 Abrir en Google Maps
+                      </button>
+                    </a>
+                  </div>
+                `;
+              }
+            } else {
+              routeMap.fitBounds([[origin.lat, origin.lng], [dest.lat, dest.lng]], { padding: [40, 40] });
+              renderRouteFallbackButton(params);
+            }
+          })
+          .catch(() => {
+            if (token !== routeRequestToken) return;
+            const loading = document.getElementById('route-loading');
+            if (loading) loading.style.display = 'none';
+            if (routeMap) {
+              try {
+                routeMap.fitBounds([[origin.lat, origin.lng], [dest.lat, dest.lng]], { padding: [40, 40] });
+              } catch {}
+            }
+            renderRouteFallbackButton(params);
+          });
+      };
+
       const fallback = { lat: -13.1606, lng: -74.2247 };
       if (!navigator.geolocation) {
-        setOrigin(fallback);
-        setOriginSrc('fallback');
+        startWithOrigin(fallback, 'fallback');
         return;
       }
       navigator.geolocation.getCurrentPosition(
-        pos => setOrigin({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-        () => { setOrigin(fallback); setOriginSrc('fallback'); },
-        { timeout: 6000, enableHighAccuracy: true }
+        pos => startWithOrigin({ lat: pos.coords.latitude, lng: pos.coords.longitude }, 'gps'),
+        () => startWithOrigin(fallback, 'fallback'),
+        { timeout: 5000, enableHighAccuracy: true }
       );
-    }, []);
+    }
 
-    /* 2) Calcular ruta con OSRM */
-    useEffect(() => {
-      if (!origin) return;
-      setLoading(true);
-      setError(null);
+    function renderRouteFallbackButton(params) {
+      const resEl = document.getElementById('route-result');
+      if (!resEl) return;
+      const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${params.lat},${params.lng}&travelmode=driving`;
+      resEl.innerHTML = `
+        <div style="margin-top:12px;padding:12px;background:#fee2e2;border-radius:10px;font-size:12.5px;color:#991b1b">
+          No se pudo calcular la ruta por calles ahora mismo, pero puedes abrir Google Maps directamente.
+        </div>
+        <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:10px;text-decoration:none">
+          <button class="btn lg" style="background:linear-gradient(135deg,#0ea5e9,#0284c7)">🧭 Abrir en Google Maps</button>
+        </a>
+      `;
+    }
 
-      fetch(
-        `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`
-      )
-        .then(r => r.json())
-        .then(data => {
-          if (data.code === 'Ok' && data.routes?.length) {
-            setRoute(data.routes[0]);
-          } else {
-            setError('Sin ruta disponible para este destino');
-          }
-          setLoading(false);
-        })
-        .catch(() => {
-          setError('No se pudo conectar con el servidor de rutas');
-          setLoading(false);
-        });
-    }, [origin, dest.lat, dest.lng]);
+    /* =========================================================================
+       10. PLANES
+       ========================================================================= */
+    function renderPlans() {
+      const me = currentUser();
+      const open = state.plans.filter(p =>
+        p.status === 'OPEN' && (!p.womenOnly || me.gender === 'F')
+      );
 
-    /* 3) Dibujar mapa + polyline + marcadores */
-    useEffect(() => {
-      if (!origin || !containerRef.current) return;
-
-      if (!mapRef.current) {
-        const map = L.map(containerRef.current, { zoomControl: true, scrollWheelZoom: true });
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '© OpenStreetMap',
-        }).addTo(map);
-        mapRef.current = map;
-      }
-
-      const map = mapRef.current;
-      map.eachLayer(l => {
-        if (l instanceof L.Marker || l instanceof L.Polyline) map.removeLayer(l);
-      });
-
-      const originIcon = L.divIcon({
-        className: '',
-        html: '<div style="width:26px;height:26px;border-radius:50%;background:#16a34a;border:3px solid #fff;box-shadow:0 2px 10px rgba(22,163,74,.5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px">🚶</div>',
-        iconSize: [26, 26], iconAnchor: [13, 13],
-      });
-      const destIcon = L.divIcon({
-        className: '',
-        html: '<div style="width:32px;height:32px;border-radius:50%;background:#dc2626;border:3px solid #fff;box-shadow:0 2px 10px rgba(220,38,38,.5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px">📍</div>',
-        iconSize: [32, 32], iconAnchor: [16, 32],
-      });
-
-      L.marker([origin.lat, origin.lng], { icon: originIcon }).addTo(map).bindPopup('Tu ubicación actual');
-      L.marker([dest.lat, dest.lng], { icon: destIcon }).addTo(map).bindPopup(`<b>${dest.name}</b>`);
-
-      if (route) {
-        const coords = route.geometry.coordinates.map(c => [c[1], c[0]]);
-        L.polyline(coords, {
-          color: '#0ea5e9', weight: 5, opacity: 0.85, lineCap: 'round',
-        }).addTo(map);
-        map.fitBounds(L.latLngBounds(coords), { padding: [50, 50] });
-      } else {
-        map.fitBounds([[origin.lat, origin.lng], [dest.lat, dest.lng]], { padding: [50, 50] });
-      }
-      setTimeout(() => map.invalidateSize(), 150);
-    }, [origin, dest.lat, dest.lng, route]);
-
-    /* 4) Cleanup al desmontar */
-    useEffect(() => () => {
-      if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; }
-    }, []);
-
-    const km  = route ? (route.distance / 1000).toFixed(1) : '—';
-    const min = route ? Math.round(route.duration / 60) : '—';
-    const gmapsUrl = origin
-      ? `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lng}&destination=${dest.lat},${dest.lng}&travelmode=driving`
-      : `https://www.google.com/maps/search/?api=1&query=${dest.lat},${dest.lng}`;
-
-    return (
-      <div className="page fade-in">
-        <button
-          className="btn ghost"
-          onClick={back}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 12 }}
-        >
-          <Icon name="back" size={18} /> Volver
-        </button>
-
-        <h2 className="fade-up">🧭 Cómo llegar</h2>
-        <p className="fade-up" style={{ animationDelay: '.05s', marginBottom: 14 }}>
-          Destino: <b style={{ color: '#0f172a' }}>{dest.name}</b>
-        </p>
-
-        {originSrc === 'fallback' && (
-          <div
-            className="fade-up"
-            style={{
-              marginBottom: 10, padding: '10px 12px',
-              background: '#fef3c7', borderRadius: 10,
-              fontSize: 12, color: '#92400e',
-            }}
-          >
-            ⚠️ Sin acceso a GPS. La ruta parte desde la Plaza de Armas.
+      return `
+        <div class="page fade-in">
+          <div class="row fade-up" style="margin-bottom:10px">
+            <div style="flex:1">
+              <h2 style="margin:0">👥 Planes abiertos</h2>
+              <p style="font-size:13px;color:#64748b">Únete a desconocidos y descubre Ayacucho</p>
+            </div>
+            <button class="btn" onclick="go('create',{})">+ Crear</button>
           </div>
-        )}
 
-        <div
-          ref={containerRef}
-          className="fade-up"
-          style={{
-            animationDelay: '.1s',
-            height: 380, borderRadius: 14, overflow: 'hidden',
-            boxShadow: '0 6px 20px rgba(0,0,0,.12)',
-            border: '1px solid #e2e8f0',
-          }}
-        />
+          ${open.length === 0 ? `
+            <div class="empty">
+              <div style="font-size:48px;margin-bottom:8px">📭</div>
+              <p>No hay planes abiertos</p>
+            </div>
+          ` : open.map((p, i) => {
+            const host = getUser(p.host);
+            const place = getPlace(p.place);
+            const accepted = p.parts.filter(x => x.s === 'ACCEPTED').length;
+            const isHost = p.host === me.id;
+            const myPart = p.parts.find(x => x.u === me.id);
 
-        {loading && (
-          <div className="fade-in" style={{ textAlign: 'center', padding: 14, color: '#64748b', fontSize: 13 }}>
-            <span className="spin" style={{ marginRight: 8 }}>🔄</span>
-            Calculando la mejor ruta…
-          </div>
-        )}
-
-        {error && (
-          <div style={{
-            marginTop: 12, padding: 12,
-            background: '#fee2e2', color: '#991b1b',
-            borderRadius: 10, fontSize: 12.5,
-          }}>
-            No se pudo calcular la ruta. Puedes abrir Google Maps igualmente.
-          </div>
-        )}
-
-        {route && (
-          <div className="fade-up" style={{ animationDelay: '.15s' }}>
-            {/* Widgets de estadísticas */}
-            <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
-              <div
-                className="stat-widget"
-                style={{ background: 'linear-gradient(135deg,#f0f9ff,#e0f2fe)', border: '1px solid #bae6fd' }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 4 }}>
-                  <Icon name="route" size={20} color="#0369a1" />
+            return `
+              <div class="card fade-up" style="cursor:pointer;animation-delay:${i * 0.05}s" onclick="go('plan',{id:'${p.id}'})">
+                <div class="row" style="margin-bottom:6px">
+                  <h3 style="margin:0;flex:1">${esc(p.title)}</h3>
+                  ${p.womenOnly ? `<span class="chip women">Solo mujeres</span>` : ''}
                 </div>
-                <div className="value" style={{ color: '#0369a1' }}>{km}</div>
-                <div className="label" style={{ color: '#0c4a6e' }}>km</div>
-              </div>
-              <div
-                className="stat-widget"
-                style={{ background: 'linear-gradient(135deg,#f0fdf4,#dcfce7)', border: '1px solid #86efac' }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 4 }}>
-                  <Icon name="clock" size={20} color="#166534" />
+                <p style="font-size:12.5px">${esc(p.desc)}</p>
+
+                <div class="row" style="margin-top:8px;font-size:12px;color:#64748b">
+                  <span>📍 ${esc(place ? place.name : '')}</span>
                 </div>
-                <div className="value" style={{ color: '#166534' }}>{min}</div>
-                <div className="label" style={{ color: '#14532d' }}>minutos</div>
-              </div>
-            </div>
-
-            {/* Botón a Google Maps */}
-            <a
-              href={gmapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ textDecoration: 'none', display: 'block', marginTop: 12 }}
-            >
-              <button
-                className="btn lg"
-                style={{
-                  background: 'linear-gradient(135deg,#0ea5e9,#0284c7)',
-                  boxShadow: '0 6px 20px rgba(14,165,233,.4)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-                }}
-              >
-                <Icon name="nav" size={18} color="#fff" /> Abrir en Google Maps
-              </button>
-            </a>
-          </div>
-        )}
-
-        <div
-          className="fade-up"
-          style={{
-            animationDelay: '.25s',
-            marginTop: 16, padding: 12,
-            background: '#f0f9ff', borderRadius: 12,
-            border: '1px solid #bae6fd',
-            fontSize: 12.5, color: '#0c4a6e',
-          }}
-        >
-          💡 <b>Consejo:</b> La ruta mostrada es en auto. Para caminar o transporte público, abre Google Maps y cambia el modo de viaje.
-        </div>
-      </div>
-    );
-  }
-
-  /* ==========================================================================
-     10. PÁGINA: LISTA DE PLANES
-     ========================================================================== */
-  function PlansPage({ navigate, plans, currentUser }) {
-    const open = plans.filter(p =>
-      p.status === 'OPEN' && (!p.womenOnly || currentUser.gender === 'F')
-    );
-
-    return (
-      <div className="page fade-in">
-        <div className="row fade-up" style={{ marginBottom: 10 }}>
-          <div style={{ flex: 1 }}>
-            <h2 style={{ margin: 0 }}>👥 Planes abiertos</h2>
-            <p style={{ fontSize: 13, color: '#64748b' }}>
-              Únete a desconocidos y descubre Ayacucho
-            </p>
-          </div>
-          <button className="btn" onClick={() => navigate('create', {})}>+ Crear</button>
-        </div>
-
-        {open.length === 0 && (
-          <div className="empty">
-            <div style={{ fontSize: 48, marginBottom: 8 }}>📭</div>
-            <p>No hay planes abiertos</p>
-          </div>
-        )}
-
-        {open.map((p, i) => {
-          const host     = getUser(p.host);
-          const place    = getPlace(p.place);
-          const accepted = p.parts.filter(x => x.s === 'ACCEPTED').length;
-          const isHost   = p.host === currentUser.id;
-          const myPart   = p.parts.find(x => x.u === currentUser.id);
-
-          return (
-            <div
-              key={p.id}
-              className="card fade-up"
-              style={{ cursor: 'pointer', animationDelay: `${i * 0.06}s` }}
-              onClick={() => navigate('plan', { id: p.id })}
-            >
-              <div className="row" style={{ marginBottom: 6 }}>
-                <h3 style={{ margin: 0, flex: 1 }}>{p.title}</h3>
-                {p.womenOnly && <span className="chip women">Solo mujeres</span>}
-              </div>
-
-              <p style={{ fontSize: 12.5 }}>{p.desc}</p>
-
-              <div className="row" style={{ marginTop: 8, fontSize: 12, color: '#64748b', gap: 12 }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <Icon name="pin" size={12} color="#64748b" /> {place.name}
-                </span>
-              </div>
-
-              <div className="row" style={{ marginTop: 4, fontSize: 12, color: '#64748b' }}>
-                <span>📅 {fmtDate(p.dt)}</span>
-                <span style={{ marginLeft: 'auto' }}>👥 {accepted + 1}/{p.max}</span>
-              </div>
-
-              <div className="row" style={{ marginTop: 8, borderTop: '1px solid #f1f5f9', paddingTop: 8 }}>
-                <Avatar uid={p.host} size={24} />
-                <small>{host.name} {isHost && '· eres el anfitrión'}</small>
-                {myPart && !isHost && (
-                  <span
-                    className={`chip ${
-                      myPart.s === 'ACCEPTED' ? 'accepted'
-                      : myPart.s === 'PENDING' ? 'pending'
-                      : 'rejected'
-                    }`}
-                    style={{ marginLeft: 'auto' }}
-                  >
-                    {myPart.s === 'ACCEPTED' ? 'Aceptado'
-                      : myPart.s === 'PENDING' ? 'Pendiente'
-                      : 'Rechazado'}
-                  </span>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    );
-  }
-
-  /* ==========================================================================
-     11. PÁGINA: DETALLE DE PLAN (chat + participantes + calificación)
-     ========================================================================== */
-  function PlanDetail({
-    id, back, plans, msgs, currentUser,
-    onJoin, onRespond, onSend, onRate, onFinish, onReport, notify,
-  }) {
-    const p = plans.find(x => x.id === id);
-    if (!p) return null;
-
-    const place    = getPlace(p.place);
-    const host     = getUser(p.host);
-    const isHost   = p.host === currentUser.id;
-    const myP      = p.parts.find(x => x.u === currentUser.id);
-    const isAccepted = myP?.s === 'ACCEPTED';
-    const isMember   = isHost || isAccepted;
-    const acceptedCount = p.parts.filter(x => x.s === 'ACCEPTED').length + 1;
-    const chat     = msgs[id] || [];
-
-    const [text, setText] = useState('');
-    const [rate, setRate] = useState({ uid: '', stars: 5, comment: '' });
-
-    const submitMsg = (e) => {
-      e.preventDefault();
-      if (!text.trim()) return;
-      onSend(id, text.trim());
-      setText('');
-    };
-
-    const submitRate = (e) => {
-      e.preventDefault();
-      if (!rate.uid) return notify('❌ Falta', 'Elige a quién calificar');
-      onRate(id, rate);
-      setRate({ uid: '', stars: 5, comment: '' });
-    };
-
-    const otherMembers = [p.host, ...p.parts.filter(x => x.s === 'ACCEPTED').map(x => x.u)]
-      .filter(uid => uid !== currentUser.id);
-
-    return (
-      <div className="page fade-in">
-        <button
-          className="btn ghost"
-          onClick={back}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 12 }}
-        >
-          <Icon name="back" size={18} /> Volver
-        </button>
-
-        {/* Cabecera del plan */}
-        <div className="card fade-up">
-          <div className="row" style={{ marginBottom: 6 }}>
-            <h2 style={{ margin: 0, flex: 1, fontSize: 18 }}>{p.title}</h2>
-            {p.womenOnly && <span className="chip women">Solo mujeres</span>}
-          </div>
-          <p>{p.desc}</p>
-          <div className="divider" />
-          <p style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Icon name="pin" size={14} color="#64748b" />
-            <b>{place.name}</b> — {place.dist}
-          </p>
-          <p>📅 {fmtDate(p.dt)}</p>
-          <p>
-            👥 {acceptedCount}/{p.max} ·{' '}
-            <span className={`chip ${
-              p.status === 'OPEN' ? 'accepted'
-              : p.status === 'FULL' ? 'full'
-              : 'finished'
-            }`}>
-              {p.status}
-            </span>
-          </p>
-
-          <div className="row" style={{ marginTop: 8 }}>
-            <Avatar uid={p.host} size={28} />
-            <div>
-              <b style={{ fontSize: 13 }}>{host.name}</b> <small>anfitrión</small>
-              <div className="stars" style={{ fontSize: 11 }}>
-                {stars(host.rating)}{' '}
-                <small style={{ color: '#64748b' }}>
-                  {host.rating} ({host.ratingCount})
-                </small>
-              </div>
-            </div>
-          </div>
-
-          {isHost && p.status === 'OPEN' && (
-            <button className="btn ok" style={{ marginTop: 10, width: '100%' }} onClick={() => onFinish(id)}>
-              ✅ Marcar plan como finalizado
-            </button>
-          )}
-        </div>
-
-        {/* Participantes */}
-        <div className="card fade-up" style={{ animationDelay: '.05s' }}>
-          <h3>Participantes</h3>
-
-          <div className="row" style={{ padding: '6px 0' }}>
-            <Avatar uid={p.host} size={26} />
-            <b style={{ fontSize: 13 }}>{host.name}</b>
-            <span className="chip" style={{ marginLeft: 'auto' }}>👑 Anfitrión</span>
-          </div>
-
-          {p.parts.map(x => {
-            const u = getUser(x.u);
-            return (
-              <div key={x.u} className="row" style={{ padding: '6px 0', borderTop: '1px solid #f1f5f9' }}>
-                <Avatar uid={x.u} size={26} />
-                <b style={{ fontSize: 13 }}>{u.name}</b>
-                <span
-                  className={`chip ${
-                    x.s === 'ACCEPTED' ? 'accepted'
-                    : x.s === 'PENDING' ? 'pending'
-                    : 'rejected'
-                  }`}
-                  style={{ marginLeft: 'auto' }}
-                >
-                  {x.s === 'ACCEPTED' ? 'Aceptado'
-                    : x.s === 'PENDING' ? 'Pendiente'
-                    : 'Rechazado'}
-                </span>
-
-                {isHost && x.s === 'PENDING' && (
-                  <div className="row" style={{ gap: 4 }}>
-                    <button
-                      className="btn ok"
-                      style={{ padding: '4px 8px', fontSize: 11 }}
-                      onClick={() => onRespond(id, x.u, 'ACCEPTED')}
-                    >
-                      Aceptar
-                    </button>
-                    <button
-                      className="btn dang"
-                      style={{ padding: '4px 8px', fontSize: 11 }}
-                      onClick={() => onRespond(id, x.u, 'REJECTED')}
-                    >
-                      Rechazar
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-
-          {!isMember && p.status === 'OPEN' && !myP && (
-            <button className="btn" style={{ marginTop: 8, width: '100%' }} onClick={() => onJoin(id)}>
-              Solicitar unirme
-            </button>
-          )}
-
-          {myP?.s === 'PENDING' && (
-            <p style={{ textAlign: 'center', color: '#92400e', marginTop: 8, fontSize: 12 }}>
-              ⏳ Esperando que el anfitrión te acepte…
-            </p>
-          )}
-        </div>
-
-        {/* Chat */}
-        {isMember && (
-          <div className="card fade-up" style={{ animationDelay: '.1s' }}>
-            <h3>💬 Chat del plan</h3>
-            <div className="chat">
-              {chat.length === 0 && (
-                <p style={{ color: '#94a3b8', textAlign: 'center', fontSize: 12 }}>
-                  Sin mensajes aún. ¡Inicia la conversación!
-                </p>
-              )}
-              {chat.map((m, i) => (
-                <div key={i} className={`msg ${m.u === currentUser.id ? 'mine' : ''}`}>
-                  <b>{m.u === currentUser.id ? 'Tú' : getUser(m.u).name}</b>
-                  {m.t}
+                <div class="row" style="margin-top:4px;font-size:12px;color:#64748b">
+                  <span>📅 ${fmtDate(p.dt)}</span>
+                  <span style="margin-left:auto">👥 ${accepted + 1}/${p.max}</span>
                 </div>
-              ))}
-            </div>
-            <form onSubmit={submitMsg}>
-              <div className="row">
-                <input
-                  placeholder="Escribe un mensaje…"
-                  value={text}
-                  onChange={e => setText(e.target.value)}
-                  style={{ margin: 0, flex: 1 }}
-                />
-                <button className="btn" type="submit">Enviar</button>
+
+                <div class="row" style="margin-top:8px;border-top:1px solid #f1f5f9;padding-top:8px">
+                  ${avatarHtml(p.host, 24)}
+                  <small>${esc(host ? host.name : '')} ${isHost ? '· eres el anfitrión' : ''}</small>
+                  ${myPart && !isHost ? `
+                    <span class="chip ${myPart.s === 'ACCEPTED' ? 'accepted' : myPart.s === 'PENDING' ? 'pending' : 'rejected'}" style="margin-left:auto">
+                      ${myPart.s === 'ACCEPTED' ? 'Aceptado' : myPart.s === 'PENDING' ? 'Pendiente' : 'Rechazado'}
+                    </span>
+                  ` : ''}
+                </div>
               </div>
-            </form>
-          </div>
-        )}
-
-        {/* Calificar (solo cuando el plan finalizó) */}
-        {isMember && p.status === 'FINISHED' && otherMembers.length > 0 && (
-          <div className="card fade-up" style={{ animationDelay: '.15s' }}>
-            <h3>⭐ Calificar participantes</h3>
-            <form onSubmit={submitRate}>
-              <select value={rate.uid} onChange={e => setRate({ ...rate, uid: e.target.value })}>
-                <option value="">— Elige a quién calificar —</option>
-                {otherMembers.map(uid => (
-                  <option key={uid} value={uid}>{getUser(uid).name}</option>
-                ))}
-              </select>
-              <select value={rate.stars} onChange={e => setRate({ ...rate, stars: Number(e.target.value) })}>
-                {[5, 4, 3, 2, 1].map(n => (
-                  <option key={n} value={n}>{'★'.repeat(n)}</option>
-                ))}
-              </select>
-              <input
-                placeholder="Comentario (opcional)"
-                value={rate.comment}
-                onChange={e => setRate({ ...rate, comment: e.target.value })}
-              />
-              <button className="btn" type="submit" style={{ width: '100%' }}>
-                Enviar calificación
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* Reportar */}
-        <div className="row" style={{ justifyContent: 'center', marginTop: 8 }}>
-          <button className="btn ghost" onClick={() => onReport(p.host)}>
-            ⚠️ Reportar anfitrión
-          </button>
+            `;
+          }).join('')}
         </div>
-      </div>
-    );
-  }
+      `;
+    }
 
-  /* ==========================================================================
-     12. PÁGINA: CREAR PLAN
-     ========================================================================== */
-  function CreatePlan({ back, onSave, currentUser, notify }) {
-    const [f, setF] = useState({
-      title: '', desc: '', placeId: 'p1',
-      dt: '2026-12-25T10:00', max: 5, womenOnly: false,
-    });
+    /* =========================================================================
+       11. DETALLE DE PLAN
+       ========================================================================= */
+    function renderPlanDetail(id) {
+      const me = currentUser();
+      const p = state.plans.find(x => x.id === id);
+      if (!p) return `<div class="page"><p>Plan no encontrado</p><button class="btn" onclick="back()">Volver</button></div>`;
 
-    const submit = (e) => {
-      e.preventDefault();
-      if (!f.title.trim()) return alert('Ponle un título');
-      if (f.womenOnly && currentUser.gender !== 'F') {
-        return notify('❌ No permitido', 'Solo usuarias mujeres pueden crear planes womenOnly');
-      }
-      onSave({
-        id: 'pl' + Date.now(),
-        title: f.title, desc: f.desc,
-        host: currentUser.id, place: f.placeId,
-        dt: f.dt, max: Number(f.max),
-        status: 'OPEN', womenOnly: f.womenOnly, parts: [],
-      });
-    };
+      const place = getPlace(p.place);
+      const host = getUser(p.host);
+      const isHost = p.host === me.id;
+      const myP = p.parts.find(x => x.u === me.id);
+      const isAccepted = myP && myP.s === 'ACCEPTED';
+      const isMember = isHost || isAccepted;
+      const acceptedCount = p.parts.filter(x => x.s === 'ACCEPTED').length + 1;
+      const chat = state.msgs[id] || [];
+      const otherMembers = [p.host, ...p.parts.filter(x => x.s === 'ACCEPTED').map(x => x.u)]
+        .filter(uid => uid !== me.id);
 
-    return (
-      <div className="page fade-in">
-        <button
-          className="btn ghost"
-          onClick={back}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 12 }}
-        >
-          <Icon name="back" size={18} /> Volver
-        </button>
+      return `
+        <div class="page fade-in">
+          <button class="btn ghost" onclick="back()" style="margin-bottom:10px">← Volver</button>
 
-        <h2 className="fade-up">Crear un plan</h2>
-
-        <form className="card fade-up" style={{ animationDelay: '.05s' }} onSubmit={submit}>
-          <input
-            placeholder="Título (ej. Atardecer en Acuchimay)"
-            value={f.title}
-            onChange={e => setF({ ...f, title: e.target.value })}
-          />
-          <textarea
-            placeholder="Descripción del plan"
-            rows="3"
-            value={f.desc}
-            onChange={e => setF({ ...f, desc: e.target.value })}
-          />
-          <select value={f.placeId} onChange={e => setF({ ...f, placeId: e.target.value })}>
-            {PLACES.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-
-          <label style={{ fontSize: 12, color: '#64748b', display: 'block', marginTop: 6 }}>
-            Fecha y hora
-          </label>
-          <input
-            type="datetime-local"
-            value={f.dt}
-            onChange={e => setF({ ...f, dt: e.target.value })}
-          />
-
-          <label style={{ fontSize: 12, color: '#64748b', display: 'block', marginTop: 6 }}>
-            Cupo máximo
-          </label>
-          <input
-            type="number"
-            min="2"
-            max="20"
-            value={f.max}
-            onChange={e => setF({ ...f, max: e.target.value })}
-          />
-
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '10px 0', fontSize: 13, cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              style={{ width: 'auto' }}
-              checked={f.womenOnly}
-              onChange={e => setF({ ...f, womenOnly: e.target.checked })}
-            />
-            Plan solo para mujeres 🔒
-          </label>
-
-          <button className="btn" type="submit" style={{ width: '100%' }}>
-            Publicar plan
-          </button>
-        </form>
-      </div>
-    );
-  }
-
-  /* ==========================================================================
-     13. PÁGINA: MAPA GENERAL
-     ========================================================================== */
-  function MapPage() {
-    const ref    = useRef(null);
-    const mapRef = useRef(null);
-
-    useEffect(() => {
-      if (mapRef.current) return;
-      const map = L.map(ref.current).setView([-13.1606, -74.2247], 11);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap', maxZoom: 18,
-      }).addTo(map);
-
-      const icon = L.icon({
-        iconUrl:       'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-        iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-        shadowUrl:     'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-        iconSize: [25, 41], iconAnchor: [12, 41],
-        popupAnchor: [1, -34], shadowSize: [41, 41],
-      });
-
-      PLACES.forEach(p => {
-        L.marker([p.lat, p.lng], { icon }).addTo(map)
-          .bindPopup(`<b>${p.name}</b><br/>${p.cat} · ${p.dist}<br/>⭐ ${p.rating}`);
-      });
-
-      mapRef.current = map;
-      return () => { map.remove(); mapRef.current = null; };
-    }, []);
-
-    return (
-      <div className="page fade-in">
-        <h2 className="fade-up">🗺️ Mapa de Ayacucho</h2>
-        <p className="fade-up" style={{ animationDelay: '.05s', marginBottom: 10 }}>
-          Todos los lugares de la guía en un vistazo
-        </p>
-        <div
-          ref={ref}
-          className="fade-up"
-          style={{
-            animationDelay: '.1s',
-            height: 340, borderRadius: 14, overflow: 'hidden',
-            boxShadow: '0 4px 16px rgba(0,0,0,.1)',
-          }}
-        />
-        <p style={{ marginTop: 10, fontSize: 12, color: '#64748b', textAlign: 'center' }}>
-          Toca un pin para ver el lugar
-        </p>
-      </div>
-    );
-  }
-
-  /* ==========================================================================
-     14. PÁGINA: PERFIL
-     ========================================================================== */
-  function ProfilePage({ currentUser, plans, onSwitch, notify, currentUserId }) {
-    const [editing, setEditing] = useState(false);
-    const [emerg, setEmerg] = useState({
-      name: currentUser.emergencyName || '',
-      phone: currentUser.emergencyPhone || '',
-    });
-
-    const hosted = plans.filter(p => p.host === currentUser.id);
-    const joined = plans.filter(p =>
-      p.parts.some(x => x.u === currentUser.id && x.s === 'ACCEPTED')
-    );
-
-    const saveEmerg = (e) => {
-      e.preventDefault();
-      notify('✅ Contacto guardado', `${emerg.name || 'Contacto'} · ${emerg.phone || 'sin teléfono'}`);
-      setEditing(false);
-    };
-
-    return (
-      <div className="page fade-in">
-        {/* Cabecera */}
-        <div className="card fade-up" style={{ textAlign: 'center' }}>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
-            <Avatar uid={currentUser.id} size={70} />
-          </div>
-          <h2 style={{ margin: 0 }}>{currentUser.name}</h2>
-          <div className="stars" style={{ marginTop: 4 }}>
-            {stars(currentUser.rating)}{' '}
-            <small>
-              {currentUser.rating > 0
-                ? `${currentUser.rating} (${currentUser.ratingCount} calificaciones)`
-                : 'Sin calificaciones'}
-            </small>
-          </div>
-          <p style={{ marginTop: 8 }}>{currentUser.bio}</p>
-          <p style={{ fontSize: 12, color: '#94a3b8' }}>
-            Intereses: {currentUser.interests}
-          </p>
-
-          <div style={{
-            display: 'flex', gap: 16, justifyContent: 'center',
-            marginTop: 10, fontSize: 12, color: '#64748b',
-          }}>
-            <div>
-              <b style={{ color: '#0f172a', fontSize: 16 }}>{hosted.length}</b><br />
-              planes creados
+          <div class="card fade-up">
+            <div class="row" style="margin-bottom:6px">
+              <h2 style="margin:0;flex:1;font-size:18px">${esc(p.title)}</h2>
+              ${p.womenOnly ? `<span class="chip women">Solo mujeres</span>` : ''}
             </div>
-            <div>
-              <b style={{ color: '#0f172a', fontSize: 16 }}>{joined.length}</b><br />
-              participaciones
-            </div>
-          </div>
-        </div>
-
-        {/* Contacto de emergencia */}
-        <div className="card fade-up" style={{ animationDelay: '.05s' }}>
-          <div className="row" style={{ marginBottom: 6 }}>
-            <h3 style={{ margin: 0, flex: 1 }}>🆘 Contacto de emergencia</h3>
-            <button className="btn ghost" onClick={() => setEditing(!editing)}>
-              {editing ? 'Cancelar' : 'Editar'}
-            </button>
-          </div>
-          {!editing && (
-            <p style={{ fontSize: 13 }}>
-              {emerg.name
-                ? <>👤 {emerg.name}<br />📱 {emerg.phone || '—'}</>
-                : <small>No configurado. Añade un contacto para el botón SOS.</small>}
-            </p>
-          )}
-          {editing && (
-            <form onSubmit={saveEmerg}>
-              <input
-                placeholder="Nombre (ej. Mamá Rosa)"
-                value={emerg.name}
-                onChange={e => setEmerg({ ...emerg, name: e.target.value })}
-              />
-              <input
-                placeholder="Teléfono (ej. +51999000111)"
-                value={emerg.phone}
-                onChange={e => setEmerg({ ...emerg, phone: e.target.value })}
-              />
-              <button className="btn" type="submit" style={{ width: '100%' }}>
-                Guardar
-              </button>
-            </form>
-          )}
-        </div>
-
-        {/* Planes creados */}
-        <div className="card fade-up" style={{ animationDelay: '.1s' }}>
-          <h3>👑 Mis planes creados</h3>
-          {hosted.length === 0 && <p style={{ color: '#94a3b8' }}>Aún no has creado planes</p>}
-          {hosted.map(p => (
-            <p key={p.id} style={{ fontSize: 13 }}>
-              • <b>{p.title}</b> — {fmtDate(p.dt)}{' '}
-              <span className={`chip ${
-                p.status === 'OPEN' ? 'accepted'
-                : p.status === 'FULL' ? 'full'
-                : 'finished'
-              }`}>
-                {p.status}
+            <p>${esc(p.desc)}</p>
+            <div class="divider"></div>
+            <p>📍 <b>${esc(place ? place.name : '')}</b> — ${esc(place ? place.dist : '')}</p>
+            <p>📅 ${fmtDate(p.dt)}</p>
+            <p>
+              👥 ${acceptedCount}/${p.max} ·
+              <span class="chip ${p.status === 'OPEN' ? 'accepted' : p.status === 'FULL' ? 'full' : 'finished'}">
+                ${p.status}
               </span>
             </p>
-          ))}
-        </div>
 
-        {/* Planes en los que participo */}
-        <div className="card fade-up" style={{ animationDelay: '.15s' }}>
-          <h3>🎉 Planes en los que participo</h3>
-          {joined.length === 0 && <p style={{ color: '#94a3b8' }}>Aún no te has unido a ningún plan</p>}
-          {joined.map(p => (
-            <p key={p.id} style={{ fontSize: 13 }}>
-              • <b>{p.title}</b> — {fmtDate(p.dt)}
-            </p>
-          ))}
-        </div>
-
-        {/* Cambiar de usuario (solo simulación) */}
-        <div className="card fade-up" style={{ animationDelay: '.2s' }}>
-          <h3>🔀 Cambiar de usuario (simulación)</h3>
-          <p style={{ fontSize: 12, color: '#64748b', marginBottom: 8 }}>
-            Cambia de perspectiva para ver la app como otro usuario:
-          </p>
-          {USERS.filter(u => u.id !== currentUserId).map(u => (
-            <div
-              key={u.id}
-              className="ucard"
-              style={{ marginTop: 6 }}
-              onClick={() => onSwitch(u.id)}
-            >
-              <Avatar uid={u.id} size={32} />
+            <div class="row" style="margin-top:8px">
+              ${avatarHtml(p.host, 28)}
               <div>
-                <b style={{ fontSize: 13 }}>{u.name}</b>
-                <div><small>{u.bio}</small></div>
+                <b style="font-size:13px">${esc(host.name)}</b> <small>anfitrión</small>
+                <div class="stars" style="font-size:11px">
+                  ${stars(host.rating)} <small style="color:#64748b">${host.rating} (${host.ratingCount})</small>
+                </div>
               </div>
             </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
 
-  /* ==========================================================================
-     15. LAYOUT: NAV + TAB BAR
-     ========================================================================== */
-  function Nav({ user, onNotif, notifCount, onLogout, onSwitch, onLogo }) {
-    const [menu, setMenu] = useState(false);
-
-    return (
-      <>
-        <div className="nav">
-          <div className="nav-title" onClick={onLogo}>🏔️ Ayacucho Comparte</div>
-          <div style={{ flex: 1 }} />
-          <button className="nav-btn" onClick={onNotif}>
-            🔔 {notifCount > 0 && (
-              <span style={{ background: '#dc2626', borderRadius: 999, padding: '0 5px', fontSize: 10 }}>
-                {notifCount}
-              </span>
-            )}
-          </button>
-          <button className="nav-btn" onClick={() => setMenu(!menu)}>
-            <Avatar uid={user.id} size={18} />
-            {user.name.split(' ')[0]} ▾
-          </button>
-        </div>
-
-        {menu && (
-          <div
-            className="slide-down"
-            style={{
-              position: 'sticky', top: 44, zIndex: 99,
-              background: '#fff', borderBottom: '1px solid #e2e8f0',
-              padding: 8, boxShadow: '0 4px 16px rgba(0,0,0,.1)',
-            }}
-          >
-            {USERS.map(u => (
-              <div
-                key={u.id}
-                onClick={() => { onSwitch(u.id); setMenu(false); }}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 8,
-                  padding: 8, borderRadius: 10, cursor: 'pointer',
-                  background: u.id === user.id ? '#f0f9ff' : '#fff',
-                }}
-              >
-                <Avatar uid={u.id} size={28} />
-                <b style={{ fontSize: 12.5 }}>{u.name}</b>
-                {u.id === user.id && <span className="chip" style={{ marginLeft: 'auto' }}>Actual</span>}
-              </div>
-            ))}
-            <button
-              className="btn sec"
-              onClick={onLogout}
-              style={{ width: '100%', marginTop: 6, padding: 8, fontSize: 12 }}
-            >
-              Cerrar sesión
-            </button>
+            ${isHost && p.status === 'OPEN' ? `
+              <button class="btn ok" style="margin-top:10px;width:100%" onclick="finishPlan('${p.id}')">
+                ✅ Marcar plan como finalizado
+              </button>
+            ` : ''}
           </div>
-        )}
-      </>
-    );
-  }
 
-  function TabBar({ page, onGo }) {
-    const tabs = [
-      { id: 'places', icon: '🏔️', label: 'Guía' },
-      { id: 'plans',  icon: '👥', label: 'Planes' },
-      { id: 'map',    icon: '🗺️', label: 'Mapa' },
-      { id: 'me',     icon: '👤', label: 'Perfil' },
-    ];
+          <div class="card fade-up" style="animation-delay:.05s">
+            <h3>Participantes</h3>
 
-    return (
-      <div className="tabbar">
-        {tabs.map(t => (
-          <button
-            key={t.id}
-            className={page === t.id ? 'active' : ''}
-            onClick={() => onGo(t.id)}
-          >
-            <span>{t.icon}</span>
-            <span>{t.label}</span>
-          </button>
-        ))}
-      </div>
-    );
-  }
+            <div class="row" style="padding:6px 0">
+              ${avatarHtml(p.host, 26)}
+              <b style="font-size:13px">${esc(host.name)}</b>
+              <span class="chip" style="margin-left:auto">👑 Anfitrión</span>
+            </div>
 
-  /* ==========================================================================
-     16. APP RAÍZ
-     ========================================================================== */
-  function App() {
-    /* Navegación en pila (permite "back") */
-    const [history, setHistory] = useState([]);
+            ${p.parts.map(x => {
+              const u = getUser(x.u);
+              return `
+                <div class="row" style="padding:6px 0;border-top:1px solid #f1f5f9">
+                  ${avatarHtml(x.u, 26)}
+                  <b style="font-size:13px">${esc(u ? u.name : 'Usuario')}</b>
+                  <span class="chip ${x.s === 'ACCEPTED' ? 'accepted' : x.s === 'PENDING' ? 'pending' : 'rejected'}" style="margin-left:auto">
+                    ${x.s === 'ACCEPTED' ? 'Aceptado' : x.s === 'PENDING' ? 'Pendiente' : 'Rechazado'}
+                  </span>
+                  ${isHost && x.s === 'PENDING' ? `
+                    <div class="row" style="gap:4px">
+                      <button class="btn ok sm" onclick="respondPlan('${p.id}','${x.u}','ACCEPTED')">Aceptar</button>
+                      <button class="btn dang sm" onclick="respondPlan('${p.id}','${x.u}','REJECTED')">Rechazar</button>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
 
-    /* Estado global */
-    const [currentUserId, setCurrentUserId] = useState(null);
-    const [plans, setPlans]   = useState(INITIAL_PLANS);
-    const [msgs, setMsgs]     = useState(INITIAL_MSGS);
-    const [reviews, setReviews] = useState(INITIAL_REVIEWS);
-    const [toast, setToast]   = useState(null);
-    const [notifications, setNotifications] = useState([]);
-    const [showNotif, setShowNotif] = useState(false);
+            ${!isMember && p.status === 'OPEN' && !myP ? `
+              <button class="btn" style="margin-top:8px;width:100%" onclick="joinPlan('${p.id}')">Solicitar unirme</button>
+            ` : ''}
 
-    const currentUser = currentUserId ? getUser(currentUserId) : null;
-    const current = history[history.length - 1] || { page: 'places', params: {} };
+            ${myP && myP.s === 'PENDING' ? `
+              <p style="text-align:center;color:#92400e;margin-top:8px;font-size:12px">
+                ⏳ Esperando que el anfitrión te acepte…
+              </p>
+            ` : ''}
+          </div>
 
-    /* -------- Navegación -------- */
-    const go      = (page, params = {}) => setHistory(h => [...h, { page, params }]);
-    const back    = () => setHistory(h => h.length > 1 ? h.slice(0, -1) : h);
-    const goTab   = (page) => setHistory([{ page, params: {} }]);
+          ${isMember ? `
+            <div class="card fade-up" style="animation-delay:.1s">
+              <h3>💬 Chat del plan</h3>
+              <div class="chat" id="chat-box">
+                ${chat.length === 0 ? `<p style="color:#94a3b8;text-align:center;font-size:12px">Sin mensajes aún. ¡Inicia la conversación!</p>` : ''}
+                ${chat.map(m => `
+                  <div class="msg ${m.u === me.id ? 'mine' : ''}">
+                    <b>${m.u === me.id ? 'Tú' : esc(getUser(m.u) ? getUser(m.u).name : 'Usuario')}</b>
+                    ${esc(m.t)}
+                  </div>
+                `).join('')}
+              </div>
+              <div class="row">
+                <input id="chat-input" placeholder="Escribe un mensaje…" style="margin:0;flex:1"
+                       onkeydown="if(event.key==='Enter'){sendChatMessage('${p.id}')}" />
+                <button class="btn" onclick="sendChatMessage('${p.id}')">Enviar</button>
+              </div>
+            </div>
+          ` : ''}
 
-    /* -------- Notificaciones -------- */
-    const notify = (t, b) => {
-      setToast({ t, b });
-      setNotifications(ns => [{ id: Date.now(), t, b }, ...ns].slice(0, 20));
-      setTimeout(() => setToast(null), 3500);
-    };
+          ${isMember && p.status === 'FINISHED' && otherMembers.length > 0 ? `
+            <div class="card fade-up" style="animation-delay:.15s">
+              <h3>⭐ Calificar participantes</h3>
+              <select id="rate-uid">
+                <option value="">— Elige a quién calificar —</option>
+                ${otherMembers.map(uid => `<option value="${uid}">${esc(getUser(uid).name)}</option>`).join('')}
+              </select>
+              <select id="rate-stars">
+                ${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${'★'.repeat(n)}</option>`).join('')}
+              </select>
+              <input id="rate-comment" placeholder="Comentario (opcional)" />
+              <button class="btn" style="width:100%" onclick="submitUserRating('${p.id}')">Enviar calificación</button>
+            </div>
+          ` : ''}
 
-    /* -------- Autenticación simulada -------- */
-    const login = (uid) => {
-      setCurrentUserId(uid);
-      setHistory([{ page: 'places', params: {} }]);
-      notify('👋 ¡Bienvenido/a!', `${getUser(uid).name} — explora Ayacucho`);
-    };
+          <div class="row" style="justify-content:center;margin-top:8px">
+            <button class="btn ghost" onclick="reportHost('${p.host}')">⚠️ Reportar anfitrión</button>
+          </div>
+        </div>
+      `;
+    }
 
-    const switchUser = (uid) => {
-      setCurrentUserId(uid);
-      setHistory([{ page: 'places', params: {} }]);
-      notify('🔀 Usuario cambiado', `Ahora eres ${getUser(uid).name}`);
-    };
-
-    const logout = () => {
-      setCurrentUserId(null);
-      setHistory([]);
-    };
-
-    /* -------- Acciones sobre planes -------- */
-    const joinPlan = (pid) => {
-      const p = plans.find(x => x.id === pid);
-      if (p.host === currentUserId) return;
-
-      setPlans(ps => ps.map(x => x.id !== pid
-        ? x
-        : { ...x, parts: [...x.parts, { u: currentUserId, s: 'PENDING' }] }
-      ));
-
+    function joinPlan(pid) {
+      const p = state.plans.find(x => x.id === pid);
+      if (!p || p.host === state.currentUserId) return;
+      p.parts.push({ u: state.currentUserId, s: 'PENDING' });
+      render();
       const host = getUser(p.host);
       notify('📩 Solicitud enviada', `Espera que ${host.name} te acepte`);
-
       setTimeout(() => {
         notify('🔔 Recordatorio', `${host.name} verá tu solicitud. Cambia a ${host.name} para aceptarte.`);
-      }, 2500);
-    };
+      }, 2200);
+    }
 
-    const respondTo = (pid, uid, decision) => {
-      setPlans(ps => ps.map(x => x.id !== pid
-        ? x
-        : { ...x, parts: x.parts.map(y => y.u === uid ? { ...y, s: decision } : y) }
-      ));
+    function respondPlan(pid, uid, decision) {
+      const p = state.plans.find(x => x.id === pid);
+      if (!p) return;
+      const part = p.parts.find(x => x.u === uid);
+      if (!part) return;
+      part.s = decision;
 
       const target = getUser(uid);
-      const p = plans.find(x => x.id === pid);
-
       if (decision === 'ACCEPTED') {
         const newAccepted = p.parts.filter(x => x.s === 'ACCEPTED').length + 1;
-        if (newAccepted >= p.max) {
-          setPlans(ps => ps.map(x => x.id !== pid ? x : { ...x, status: 'FULL' }));
-        }
+        if (newAccepted >= p.max) p.status = 'FULL';
         notify('✅ Aceptado', `${target.name} se unió a "${p.title}"`);
       } else {
         notify('❌ Rechazado', `${target.name} fue rechazado de "${p.title}"`);
       }
-    };
+      render();
+    }
 
-    const sendMsg = (pid, text) => {
-      setMsgs(m => ({
-        ...m,
-        [pid]: [...(m[pid] || []), { u: currentUserId, t: text }],
-      }));
+    function sendChatMessage(pid) {
+      const input = document.getElementById('chat-input');
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
 
-      /* Respuesta automática de otro miembro del plan */
-      const p = plans.find(x => x.id === pid);
+      if (!state.msgs[pid]) state.msgs[pid] = [];
+      state.msgs[pid].push({ u: state.currentUserId, t: text });
+      input.value = '';
+
+      const box = document.getElementById('chat-box');
+      if (box) {
+        box.insertAdjacentHTML('beforeend', `
+          <div class="msg mine">
+            <b>Tú</b>${esc(text)}
+          </div>
+        `);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      const p = state.plans.find(x => x.id === pid);
+      if (!p) return;
       const others = [p.host, ...p.parts.filter(x => x.s === 'ACCEPTED').map(x => x.u)]
-        .filter(id => id !== currentUserId);
+        .filter(id => id !== state.currentUserId);
 
       if (others.length > 0) {
         setTimeout(() => {
           const responder = others[Math.floor(Math.random() * others.length)];
           const replies = [
-            '¡Perfecto! 👍', 'Genial, ahí estaré.',
-            'Confirmado, nos vemos.', '¡Qué emoción! 🔥',
-            'De acuerdo, coordinemos.', 'Sí, llevo lo necesario.',
+            '¡Perfecto! 👍', 'Genial, ahí estaré.', 'Confirmado, nos vemos.',
+            '¡Qué emoción! 🔥', 'De acuerdo, coordinemos.', 'Sí, llevo lo necesario.'
           ];
           const reply = replies[Math.floor(Math.random() * replies.length)];
-          setMsgs(m => ({
-            ...m,
-            [pid]: [...(m[pid] || []), { u: responder, t: reply }],
-          }));
-        }, 1200 + Math.random() * 800);
-      }
-    };
+          state.msgs[pid].push({ u: responder, t: reply });
 
-    const savePlan = (newPlan) => {
-      setPlans(ps => [...ps, newPlan]);
+          const chatBox = document.getElementById('chat-box');
+          if (chatBox && currentView().page === 'plan' && currentView().params.id === pid) {
+            chatBox.insertAdjacentHTML('beforeend', `
+              <div class="msg">
+                <b>${esc(getUser(responder).name)}</b>${esc(reply)}
+              </div>
+            `);
+            chatBox.scrollTop = chatBox.scrollHeight;
+          }
+        }, 1200 + Math.random() * 700);
+      }
+    }
+
+    function finishPlan(pid) {
+      const p = state.plans.find(x => x.id === pid);
+      if (!p) return;
+      p.status = 'FINISHED';
+      render();
+      notify('🏁 Plan finalizado', 'Ahora pueden calificarse los participantes');
+    }
+
+    function submitUserRating(pid) {
+      const uidEl = document.getElementById('rate-uid');
+      const starsEl = document.getElementById('rate-stars');
+      const uid = uidEl ? uidEl.value : '';
+      const r = Number(starsEl ? starsEl.value : 5);
+      if (!uid) return notify('❌ Falta', 'Elige a quién calificar');
+      notify('⭐ Calificación enviada', `Calificaste a ${getUser(uid).name} con ${r}★`);
+      render();
+    }
+
+    function reportHost(uid) {
+      notify('⚠️ Reporte enviado', `Reportaste a ${getUser(uid).name}. Un admin lo revisará.`);
+    }
+
+    /* =========================================================================
+       12. CREAR PLAN
+       ========================================================================= */
+    function renderCreate() {
+      return `
+        <div class="page fade-in">
+          <button class="btn ghost" onclick="back()" style="margin-bottom:10px">← Volver</button>
+          <h2 class="fade-up">Crear un plan</h2>
+
+          <div class="card fade-up" style="animation-delay:.05s">
+            <input id="create-title" placeholder="Título (ej. Atardecer en Acuchimay)" />
+            <textarea id="create-desc" rows="3" placeholder="Descripción del plan"></textarea>
+            <select id="create-place">
+              ${PLACES.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}
+            </select>
+
+            <label style="font-size:12px;color:#64748b;display:block;margin-top:4px">Fecha y hora</label>
+            <input id="create-dt" type="datetime-local" value="2026-12-25T10:00" />
+
+            <label style="font-size:12px;color:#64748b;display:block;margin-top:4px">Cupo máximo</label>
+            <input id="create-max" type="number" min="2" max="20" value="5" />
+
+            <label style="display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13px;cursor:pointer">
+              <input id="create-women" type="checkbox" style="width:auto;margin:0" />
+              Plan solo para mujeres 🔒
+            </label>
+
+            <button class="btn" style="width:100%" onclick="submitCreatePlan()">Publicar plan</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitCreatePlan() {
+      const title = (document.getElementById('create-title').value || '').trim();
+      const desc = (document.getElementById('create-desc').value || '').trim();
+      const placeId = document.getElementById('create-place').value;
+      const dt = document.getElementById('create-dt').value;
+      const max = Number(document.getElementById('create-max').value) || 5;
+      const womenOnly = document.getElementById('create-women').checked;
+
+      if (!title) return notify('⚠️ Falta título', 'Ponle un nombre a tu plan');
+
+      const me = currentUser();
+      if (womenOnly && me.gender !== 'F') {
+        return notify('❌ No permitido', 'Solo usuarias mujeres pueden crear planes womenOnly');
+      }
+
+      const newPlan = {
+        id: 'pl' + Date.now(),
+        title,
+        desc,
+        host: me.id,
+        place: placeId,
+        dt: dt || '2026-12-25T10:00',
+        max,
+        status: 'OPEN',
+        womenOnly,
+        parts: []
+      };
+
+      state.plans.push(newPlan);
       notify('🎉 Plan creado', `"${newPlan.title}" publicado`);
       go('plan', { id: newPlan.id });
-    };
+    }
 
-    const rateUser = (pid, { uid, stars: r }) => {
-      notify('⭐ Calificación enviada', `Calificaste a ${getUser(uid).name} con ${r}★`);
-    };
+    /* =========================================================================
+       13. MAPA GENERAL
+       ========================================================================= */
+    function renderMapPage() {
+      return `
+        <div class="page fade-in">
+          <h2 class="fade-up">🗺️ Mapa de Ayacucho</h2>
+          <p class="fade-up" style="animation-delay:.04s;margin-bottom:10px">
+            Todos los lugares de la guía en un vistazo
+          </p>
+          <div id="general-map" class="map-box fade-up" style="animation-delay:.08s"></div>
+          <p style="margin-top:10px;font-size:12px;color:#64748b;text-align:center">
+            Toca un pin para ver el lugar
+          </p>
+        </div>
+      `;
+    }
 
-    const finishPlan = (pid) => {
-      setPlans(ps => ps.map(x => x.id !== pid ? x : { ...x, status: 'FINISHED' }));
-      notify('🏁 Plan finalizado', 'Ahora pueden calificarse los participantes');
-    };
+    function initGeneralMap() {
+      const el = document.getElementById('general-map');
+      if (!el) return;
+      if (typeof L === 'undefined') {
+        el.innerHTML = '<div style="padding:24px;text-align:center;color:#64748b">No se pudo cargar el mapa (revisa tu conexión).</div>';
+        return;
+      }
+      generalMap = L.map(el).setView([-13.1606, -74.2247], 11);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap',
+        maxZoom: 18
+      }).addTo(generalMap);
 
-    const addReview = (pid, review) => {
-      setReviews(r => ({ ...r, [pid]: [review, ...(r[pid] || [])] }));
-      notify('✅ Reseña publicada', 'Gracias por tu opinión');
-    };
+      const icon = L.icon({
+        iconUrl: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/images/marker-icon.png',
+        iconRetinaUrl: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+        shadowUrl: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+      });
 
-    const reportUser = (uid) => {
-      notify('⚠️ Reporte enviado', `Reportaste a ${getUser(uid).name}. Un admin lo revisará.`);
-    };
+      PLACES.forEach(p => {
+        L.marker([p.lat, p.lng], { icon })
+          .addTo(generalMap)
+          .bindPopup(`<b>${esc(p.name)}</b><br/>${esc(p.cat)} · ${esc(p.dist)}<br/>⭐ ${p.rating}`);
+      });
+    }
 
-    const sos = () => {
-      const u = currentUser;
-      const em = u.emergencyPhone || '+51999000111';
-      notify('🆘 SOS ACTIVADO', `Abriendo WhatsApp a ${u.emergencyName || 'contacto'}: ${em}`);
-      setTimeout(() => {
-        notify('📤 Alerta enviada', 'Contacto notificado. Ubicación: Plaza de Ayacucho (-13.1606, -74.2247)');
-      }, 1500);
-    };
+    /* =========================================================================
+       14. PERFIL
+       ========================================================================= */
+    function renderProfile() {
+      const me = currentUser();
+      const hosted = state.plans.filter(p => p.host === me.id);
+      const joined = state.plans.filter(p => p.parts.some(x => x.u === me.id && x.s === 'ACCEPTED'));
 
-    /* -------- Render -------- */
-    if (!currentUserId) return <Login onLogin={login} />;
+      return `
+        <div class="page fade-in">
+          <div class="card fade-up" style="text-align:center">
+            <div style="display:flex;justify-content:center;margin-bottom:8px">
+              ${avatarHtml(me.id, 70)}
+            </div>
+            <h2 style="margin:0">${esc(me.name)}</h2>
+            <div class="stars" style="margin-top:4px">
+              ${stars(me.rating)}
+              <small>${me.rating > 0 ? `${me.rating} (${me.ratingCount} calificaciones)` : 'Sin calificaciones'}</small>
+            </div>
+            <p style="margin-top:8px">${esc(me.bio)}</p>
+            <p style="font-size:12px;color:#94a3b8">Intereses: ${esc(me.interests)}</p>
+            <div style="display:flex;gap:16px;justify-content:center;margin-top:10px;font-size:12px;color:#64748b">
+              <div><b style="color:#0f172a;font-size:16px">${hosted.length}</b><br/>planes creados</div>
+              <div><b style="color:#0f172a;font-size:16px">${joined.length}</b><br/>participaciones</div>
+            </div>
+          </div>
 
-    const showTabs = ['places', 'plans', 'map', 'me'].includes(current.page);
-
-    return (
-      <div>
-        <Nav
-          user={currentUser}
-          onNotif={() => setShowNotif(!showNotif)}
-          notifCount={notifications.length}
-          onLogout={logout}
-          onSwitch={switchUser}
-          onLogo={() => goTab('places')}
-        />
-
-        {showNotif && (
-          <div
-            className="slide-down"
-            style={{
-              position: 'sticky', top: 44, zIndex: 98,
-              background: '#1e293b', color: '#fff',
-              padding: 10, maxHeight: 280, overflowY: 'auto',
-            }}
-          >
-            <div className="row" style={{ marginBottom: 8 }}>
-              <b style={{ fontSize: 13 }}>🔔 Notificaciones</b>
-              <button
-                className="nav-btn"
-                style={{ marginLeft: 'auto' }}
-                onClick={() => { setNotifications([]); setShowNotif(false); }}
-              >
-                Limpiar
+          <div class="card fade-up" style="animation-delay:.05s">
+            <div class="row" style="margin-bottom:6px">
+              <h3 style="margin:0;flex:1">🆘 Contacto de emergencia</h3>
+              <button class="btn ghost" onclick="toggleEmergencyEdit()">
+                ${state.emergencyEdit ? 'Cancelar' : 'Editar'}
               </button>
             </div>
-            {notifications.length === 0 && (
-              <small style={{ color: '#94a3b8' }}>Sin notificaciones</small>
-            )}
-            {notifications.map(n => (
-              <div key={n.id} style={{ padding: 8, borderTop: '1px solid #334155', fontSize: 12 }}>
-                <b>{n.t}</b><br />
-                <small style={{ color: '#cbd5e1' }}>{n.b}</small>
-              </div>
-            ))}
+
+            ${!state.emergencyEdit ? `
+              <p style="font-size:13px">
+                ${me.emergencyName
+                  ? `👤 ${esc(me.emergencyName)}<br/>📱 ${esc(me.emergencyPhone || '—')}`
+                  : `<small>No configurado. Añade un contacto para el botón SOS.</small>`}
+              </p>
+            ` : `
+              <input id="emerg-name" placeholder="Nombre (ej. Mamá Rosa)" value="${esc(me.emergencyName || '')}" />
+              <input id="emerg-phone" placeholder="Teléfono (ej. +51999000111)" value="${esc(me.emergencyPhone || '')}" />
+              <button class="btn" style="width:100%" onclick="saveEmergency()">Guardar</button>
+            `}
           </div>
-        )}
 
-        <Toast data={toast} />
+          <div class="card fade-up" style="animation-delay:.1s">
+            <h3>👑 Mis planes creados</h3>
+            ${hosted.length === 0 ? `<p style="color:#94a3b8">Aún no has creado planes</p>` : hosted.map(p => `
+              <p style="font-size:13px">
+                • <b>${esc(p.title)}</b> — ${fmtDate(p.dt)}
+                <span class="chip ${p.status === 'OPEN' ? 'accepted' : p.status === 'FULL' ? 'full' : 'finished'}">${p.status}</span>
+              </p>
+            `).join('')}
+          </div>
 
-        {current.page === 'places' && (
-          <PlacesPage navigate={go} />
-        )}
-        {current.page === 'place' && (
-          <PlaceDetail
-            id={current.params.id}
-            navigate={go}
-            back={back}
-            reviews={reviews}
-            addReview={addReview}
-            currentUser={currentUser}
-          />
-        )}
-        {current.page === 'navigate' && (
-          <NavigatePage params={current.params} back={back} />
-        )}
-        {current.page === 'plans' && (
-          <PlansPage navigate={go} plans={plans} currentUser={currentUser} />
-        )}
-        {current.page === 'plan' && (
-          <PlanDetail
-            id={current.params.id}
-            back={back}
-            plans={plans}
-            msgs={msgs}
-            currentUser={currentUser}
-            onJoin={joinPlan}
-            onRespond={respondTo}
-            onSend={sendMsg}
-            onRate={rateUser}
-            onFinish={finishPlan}
-            onReport={reportUser}
-            notify={notify}
-          />
-        )}
-        {current.page === 'create' && (
-          <CreatePlan
-            back={back}
-            onSave={savePlan}
-            currentUser={currentUser}
-            notify={notify}
-          />
-        )}
-        {current.page === 'map' && <MapPage />}
-        {current.page === 'me' && (
-          <ProfilePage
-            currentUser={currentUser}
-            plans={plans}
-            onSwitch={switchUser}
-            notify={notify}
-            currentUserId={currentUserId}
-          />
-        )}
+          <div class="card fade-up" style="animation-delay:.15s">
+            <h3>🎉 Planes en los que participo</h3>
+            ${joined.length === 0 ? `<p style="color:#94a3b8">Aún no te has unido a ningún plan</p>` : joined.map(p => `
+              <p style="font-size:13px">• <b>${esc(p.title)}</b> — ${fmtDate(p.dt)}</p>
+            `).join('')}
+          </div>
 
-        {showTabs && <TabBar page={current.page} onGo={goTab} />}
-        {showTabs && <button className="sos" onClick={sos}>🆘<br />SOS</button>}
-      </div>
-    );
-  }
+          <div class="card fade-up" style="animation-delay:.2s">
+            <h3>🔀 Cambiar de usuario (simulación)</h3>
+            <p style="font-size:12px;color:#64748b;margin-bottom:8px">Cambia de perspectiva para ver la app como otro usuario:</p>
+            ${USERS.filter(u => u.id !== me.id).map(u => `
+              <div class="ucard" style="margin-top:6px" onclick="switchUser('${u.id}')">
+                ${avatarHtml(u.id, 32)}
+                <div>
+                  <b style="font-size:13px">${esc(u.name)}</b>
+                  <div><small>${esc(u.bio)}</small></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
 
-  /* ==========================================================================
-     17. RENDER
-     ========================================================================== */
-  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    function toggleEmergencyEdit() {
+      state.emergencyEdit = !state.emergencyEdit;
+      render();
+    }
+
+    function saveEmergency() {
+      const me = currentUser();
+      const name = (document.getElementById('emerg-name').value || '').trim();
+      const phone = (document.getElementById('emerg-phone').value || '').trim();
+      me.emergencyName = name;
+      me.emergencyPhone = phone;
+      state.emergencyEdit = false;
+      render();
+      notify('✅ Contacto guardado', `${name || 'Contacto'} · ${phone || 'sin teléfono'}`);
+    }
+
+    /* =========================================================================
+       15. SOS
+       ========================================================================= */
+    function triggerSOS() {
+      const me = currentUser();
+      if (!me) return;
+      const em = me.emergencyPhone || '+51999000111';
+      notify('🆘 SOS ACTIVADO', `Abriendo WhatsApp a ${me.emergencyName || 'contacto'}: ${em}`);
+      setTimeout(() => {
+        notify('📤 Alerta enviada', 'Contacto notificado. Ubicación: Plaza de Ayacucho (-13.1606, -74.2247)');
+      }, 1400);
+    }
+
+    /* =========================================================================
+       16. NAV / TABBAR / RENDER PRINCIPAL
+       ========================================================================= */
+    function renderNav(me) {
+      return `
+        <div class="nav">
+          <div class="nav-title" onclick="goTab('places')">🏔️ Ayacucho Comparte</div>
+          <div style="flex:1"></div>
+          <button class="nav-btn" onclick="toggleNotif()">
+            🔔 ${state.notifications.length > 0 ? `<span style="background:#dc2626;border-radius:999px;padding:0 5px;font-size:10px">${state.notifications.length}</span>` : ''}
+          </button>
+          <button class="nav-btn" onclick="toggleUserMenu()">
+            ${avatarHtml(me.id, 18)}
+            ${esc(me.name.split(' ')[0])} ▾
+          </button>
+        </div>
+
+        ${state.userMenuOpen ? `
+          <div class="user-menu slide-down">
+            ${USERS.map(u => `
+              <div onclick="switchUser('${u.id}')"
+                   style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:10px;cursor:pointer;background:${u.id === me.id ? '#f0f9ff' : '#fff'}">
+                ${avatarHtml(u.id, 28)}
+                <b style="font-size:12.5px">${esc(u.name)}</b>
+                ${u.id === me.id ? `<span class="chip" style="margin-left:auto">Actual</span>` : ''}
+              </div>
+            `).join('')}
+            <button class="btn sec" onclick="logout()" style="width:100%;margin-top:6px;padding:8px;font-size:12px">Cerrar sesión</button>
+          </div>
+        ` : ''}
+
+        ${state.notifOpen ? `
+          <div class="notif-panel slide-down">
+            <div class="row" style="margin-bottom:8px">
+              <b style="font-size:13px">🔔 Notificaciones</b>
+              <button class="nav-btn" style="margin-left:auto" onclick="clearNotifs()">Limpiar</button>
+            </div>
+            ${state.notifications.length === 0 ? `<small style="color:#94a3b8">Sin notificaciones</small>` : ''}
+            ${state.notifications.map(n => `
+              <div style="padding:8px;border-top:1px solid #334155;font-size:12px">
+                <b>${esc(n.t)}</b><br/>
+                <small style="color:#cbd5e1">${esc(n.b)}</small>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function toggleUserMenu() {
+      state.userMenuOpen = !state.userMenuOpen;
+      state.notifOpen = false;
+      render();
+    }
+
+    function toggleNotif() {
+      state.notifOpen = !state.notifOpen;
+      state.userMenuOpen = false;
+      render();
+    }
+
+    function clearNotifs() {
+      state.notifications = [];
+      state.notifOpen = false;
+      render();
+    }
+
+    function renderTabbar(page) {
+      const tabs = [
+        { id: 'places', icon: '🏔️', label: 'Guía' },
+        { id: 'plans',  icon: '👥', label: 'Planes' },
+        { id: 'map',    icon: '🗺️', label: 'Mapa' },
+        { id: 'me',     icon: '👤', label: 'Perfil' }
+      ];
+      return `
+        <div class="tabbar">
+          ${tabs.map(t => `
+            <button class="${page === t.id ? 'active' : ''}" onclick="goTab('${t.id}')">
+              <span class="ico">${t.icon}</span>
+              <span>${t.label}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+
+      if (!state.currentUserId) {
+        app.innerHTML = renderLogin() + `<div id="toast-host"></div>`;
+        return;
+      }
+
+      const me = currentUser();
+      const view = currentView();
+      const showTabs = ['places', 'plans', 'map', 'me'].includes(view.page);
+
+      let pageHtml = '';
+      if (view.page === 'places') pageHtml = renderPlaces();
+      else if (view.page === 'place') pageHtml = renderPlaceDetail(view.params.id);
+      else if (view.page === 'navigate') pageHtml = renderNavigate(view.params);
+      else if (view.page === 'plans') pageHtml = renderPlans();
+      else if (view.page === 'plan') pageHtml = renderPlanDetail(view.params.id);
+      else if (view.page === 'create') pageHtml = renderCreate();
+      else if (view.page === 'map') pageHtml = renderMapPage();
+      else if (view.page === 'me') pageHtml = renderProfile();
+
+      app.innerHTML = `
+        ${renderNav(me)}
+        <div style="flex:1">${pageHtml}</div>
+        ${showTabs ? renderTabbar(view.page) : ''}
+        ${showTabs ? `<button class="sos" onclick="triggerSOS()">🆘<br/>SOS</button>` : ''}
+        <div id="toast-host">${state.toast ? `<div class="toast"><b>${esc(state.toast.t)}</b>${esc(state.toast.b)}</div>` : ''}</div>
+      `;
+
+      if (view.page === 'places') renderSearchDropdown();
+      if (view.page === 'map') initGeneralMap();
+      if (view.page === 'navigate') initRouteMap(view.params);
+
+      if (view.page === 'plan') {
+        const box = document.getElementById('chat-box');
+        if (box) box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    /* Cerrar dropdown de búsqueda al tocar fuera */
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.search-wrap')) {
+        state.searchOpen = false;
+        renderSearchDropdown();
+      }
+    });
+
+    /* =========================================================================
+       17. INICIO
+       ========================================================================= */
+    render();
   </script>
 </body>
 </html>
