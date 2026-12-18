@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-  <meta name="description" content="Guía turística de Ayacucho y planes con desconocidos" />
-  <meta name="theme-color" content="#1e293b" />
-  <title>Ayacucho Comparte</title>
+  <meta name="description" content="Ayacucho Turismo — Guía turística y planes con desconocidos en Ayacucho, Perú" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Ayacucho Turismo — Guía y Planes</title>
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
@@ -54,19 +54,204 @@
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.06); }
     }
-    @keyframes shimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
     @keyframes toastIn {
       from { opacity: 0; transform: translate(-50%, -20px); }
       to   { opacity: 1; transform: translate(-50%, 0); }
+    }
+    @keyframes logoPop {
+      0% { opacity: 0; transform: scale(.65) rotate(-6deg); }
+      60% { opacity: 1; transform: scale(1.06) rotate(2deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    @keyframes sunGlow {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(245, 158, 11, .55)); }
+      50% { filter: drop-shadow(0 0 20px rgba(245, 158, 11, .95)); }
+    }
+    @keyframes progressBar {
+      from { width: 0%; }
+      to   { width: 100%; }
     }
 
     .fade-up { animation: fadeInUp .35s ease both; }
     .fade-in { animation: fadeIn .25s ease both; }
     .slide-down { animation: slideDown .2s ease both; }
     .spin { display: inline-block; animation: spin 1s linear infinite; }
+
+    /* ===================== SPLASH SCREEN ===================== */
+    .splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      max-width: 440px;
+      margin: 0 auto;
+      background: radial-gradient(circle at 50% 32%, #1e293b 0%, #0f172a 65%, #020617 100%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: opacity .45s ease, transform .45s ease;
+    }
+    .splash.hide {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+    .splash-logo {
+      width: 156px;
+      height: 156px;
+      animation: logoPop .8s cubic-bezier(.22, 1, .36, 1) both;
+    }
+    .splash-logo .sun-core {
+      animation: sunGlow 2s ease-in-out infinite;
+    }
+    .splash-title {
+      margin-top: 18px;
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -.4px;
+      text-align: center;
+      animation: fadeInUp .6s ease .25s both;
+    }
+    .splash-subtitle {
+      margin-top: 6px;
+      font-size: 13px;
+      color: #94a3b8;
+      text-align: center;
+      animation: fadeInUp .6s ease .4s both;
+    }
+    .splash-badge {
+      margin-top: 14px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(14, 165, 233, .16);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, .28);
+      animation: fadeInUp .6s ease .5s both;
+    }
+    .splash-progress {
+      position: absolute;
+      bottom: 40px;
+      width: 130px;
+      height: 4px;
+      background: rgba(255, 255, 255, .12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .splash-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #f59e0b);
+      border-radius: 999px;
+      animation: progressBar 1.8s ease-in-out forwards;
+    }
+
+    /* ===================== AUTH SCREEN ===================== */
+    .auth-page {
+      padding: 22px 18px 40px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .auth-brand {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .auth-brand svg {
+      width: 92px;
+      height: 92px;
+      margin-bottom: 6px;
+    }
+    .auth-brand h1 {
+      font-size: 23px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .auth-brand p {
+      font-size: 12.5px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .auth-tabs {
+      display: flex;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .auth-tabs button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 9px 8px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .auth-tabs button.active {
+      background: #fff;
+      color: #0ea5e9;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+    }
+    .auth-error {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      margin-bottom: 10px;
+      animation: fadeIn .2s ease;
+    }
+    .auth-field {
+      margin-bottom: 10px;
+    }
+    .auth-field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .auth-field input,
+    .auth-field select {
+      margin-bottom: 0;
+    }
+    .demo-box {
+      margin-top: 16px;
+      padding: 12px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 12px;
+      font-size: 12px;
+      color: #0c4a6e;
+    }
+    .demo-box b { display: block; margin-bottom: 6px; }
+    .demo-accounts {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .demo-account-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #bae6fd;
+      background: #fff;
+      cursor: pointer;
+      font-size: 12px;
+      color: #0f172a;
+      text-align: left;
+    }
+    .demo-account-btn:active { transform: scale(.98); }
 
     /* ===================== NAV ===================== */
     .nav {
@@ -87,7 +272,14 @@
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
+    }
+    .nav-logo-mini {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .nav-btn {
       background: rgba(255, 255, 255, .14);
@@ -105,7 +297,7 @@
 
     .user-menu {
       position: sticky;
-      top: 44px;
+      top: 46px;
       z-index: 99;
       background: #fff;
       border-bottom: 1px solid #e2e8f0;
@@ -153,10 +345,10 @@
     /* ===================== FORMS ===================== */
     input, textarea, select {
       width: 100%;
-      padding: 10px 12px;
+      padding: 11px 12px;
       border: 1px solid #e2e8f0;
       border-radius: 10px;
-      font-size: 13.5px;
+      font-size: 15px;
       font-family: inherit;
       background: #fff;
       color: #0f172a;
@@ -241,7 +433,7 @@
       padding: 0 !important;
       margin: 0 !important;
       flex: 1;
-      font-size: 14px;
+      font-size: 15px;
       background: transparent;
     }
     .dropdown {
@@ -395,7 +587,7 @@
 
     .notif-panel {
       position: sticky;
-      top: 44px;
+      top: 46px;
       z-index: 98;
       background: #1e293b;
       color: #fff;
@@ -429,11 +621,121 @@
 
   <script>
     /* =========================================================================
-       1. DATOS MOCK (sin Museo de la Memoria)
+       1. LOGO SVG: PLAZA DE ARMAS DE AYACUCHO + TURISTA
        ========================================================================= */
-    const USERS = [
+    function logoSvg(size = 120, uid = 'a') {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sky_${uid}" x1="0" y1="0" x2="0" y2="120" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0284c7"/>
+              <stop offset="55%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#bae6fd"/>
+            </linearGradient>
+            <linearGradient id="sun_${uid}" x1="25" y1="15" x2="95" y2="75" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#fef08a"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+            <linearGradient id="wall_${uid}" x1="0" y1="50" x2="120" y2="95" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#fffbeb"/>
+              <stop offset="100%" stop-color="#fde68a"/>
+            </linearGradient>
+            <linearGradient id="ground_${uid}" x1="0" y1="85" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#d97706"/>
+              <stop offset="100%" stop-color="#92400e"/>
+            </linearGradient>
+            <clipPath id="clip_${uid}">
+              <circle cx="60" cy="60" r="55"/>
+            </clipPath>
+          </defs>
+
+          <!-- Base circular -->
+          <circle cx="60" cy="60" r="56" fill="url(#sky_${uid})"/>
+
+          <g clip-path="url(#clip_${uid})">
+            <!-- Sol andino -->
+            <g class="sun-core">
+              <circle cx="88" cy="30" r="13" fill="url(#sun_${uid})"/>
+              <g stroke="#fde047" stroke-width="2.2" stroke-linecap="round">
+                <line x1="88" y1="11" x2="88" y2="15"/>
+                <line x1="103" y1="17" x2="100" y2="20"/>
+                <line x1="107" y1="30" x2="103" y2="30"/>
+                <line x1="73" y1="17" x2="76" y2="20"/>
+                <line x1="69" y1="30" x2="73" y2="30"/>
+              </g>
+            </g>
+
+            <!-- Montañas andinas de fondo -->
+            <path d="M2 78 L26 46 L44 64 L66 42 L118 78 Z" fill="#0369a1" opacity=".75"/>
+            <path d="M26 46 L31 53 L26 57 L21 53 Z" fill="#e0f2fe" opacity=".85"/>
+            <path d="M66 42 L72 50 L66 54 L60 50 Z" fill="#e0f2fe" opacity=".85"/>
+
+            <!-- Plaza de Armas: Catedral / Arco colonial -->
+            <!-- Torre izquierda -->
+            <rect x="20" y="52" width="14" height="36" fill="url(#wall_${uid})" stroke="#b45309" stroke-width="1.5"/>
+            <path d="M20 52 L27 43 L34 52 Z" fill="#d97706"/>
+            <rect x="24" y="58" width="6" height="8" rx="3" fill="#78350f"/>
+
+            <!-- Torre derecha -->
+            <rect x="86" y="52" width="14" height="36" fill="url(#wall_${uid})" stroke="#b45309" stroke-width="1.5"/>
+            <path d="M86 52 L93 43 L100 52 Z" fill="#d97706"/>
+            <rect x="90" y="58" width="6" height="8" rx="3" fill="#78350f"/>
+
+            <!-- Fachada central / Arco del Triunfo -->
+            <rect x="34" y="58" width="52" height="30" fill="url(#wall_${uid})" stroke="#b45309" stroke-width="1.5"/>
+            <path d="M34 58 Q60 48 86 58 Z" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>
+            <!-- Arco central -->
+            <path d="M52 88 V72 C52 66 56 63 60 63 C64 63 68 66 68 72 V88 Z" fill="#b45309"/>
+            <circle cx="60" cy="54" r="2.6" fill="#fef08a"/>
+
+            <!-- Suelo de la Plaza de Armas -->
+            <rect x="0" y="88" width="120" height="32" fill="url(#ground_${uid})"/>
+            <path d="M8 94 H112 M16 100 H104" stroke="#fde68a" stroke-width="1.2" opacity=".45" stroke-linecap="round"/>
+
+            <!-- Fuente central de la plaza -->
+            <rect x="68" y="84" width="18" height="4" rx="2" fill="#fef3c7"/>
+            <path d="M77 84 V76" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="77" cy="75" r="2.5" fill="#38bdf8"/>
+
+            <!-- Turista con mochila y cámara (primer plano izquierda) -->
+            <g transform="translate(20, 54)">
+              <!-- Mochila -->
+              <rect x="1" y="15" width="11" height="19" rx="4" fill="#ea580c"/>
+              <rect x="3" y="19" width="7" height="5" rx="1.5" fill="#fdba74"/>
+
+              <!-- Cuerpo / camiseta -->
+              <rect x="8" y="13" width="17" height="22" rx="6" fill="#0ea5e9"/>
+              <!-- Piernas -->
+              <rect x="10" y="34" width="6" height="13" rx="2.5" fill="#334155"/>
+              <rect x="17" y="34" width="6" height="13" rx="2.5" fill="#334155"/>
+
+              <!-- Cabeza -->
+              <circle cx="16.5" cy="7" r="6.5" fill="#fcd34d"/>
+              <!-- Sombrero de explorador -->
+              <ellipse cx="16.5" cy="3.5" rx="10.5" ry="2.6" fill="#d97706"/>
+              <path d="M11 3.5 C11 -2 22 -2 22 3.5 Z" fill="#f59e0b"/>
+              <rect x="11.5" y="2" width="10" height="1.6" fill="#78350f"/>
+
+              <!-- Brazo saludando / cámara -->
+              <path d="M24 18 L31 12" stroke="#fcd34d" stroke-width="3.8" stroke-linecap="round"/>
+              <rect x="26" y="7" width="10" height="7" rx="2" fill="#1e293b"/>
+              <circle cx="31" cy="10.5" r="2.2" fill="#38bdf8"/>
+            </g>
+          </g>
+
+          <!-- Borde circular -->
+          <circle cx="60" cy="60" r="56" fill="none" stroke="#fff" stroke-width="3.2"/>
+        </svg>
+      `;
+    }
+
+    /* =========================================================================
+       2. USUARIOS (CORREO + CONTRASEÑA) + LUGARES + PLANES
+       ========================================================================= */
+    const DEFAULT_USERS = [
       {
         id: 'u1', name: 'Ana Quispe', gender: 'F',
+        email: 'ana@ayacucho.pe', password: '123456',
         bio: 'Ayacuchana, amo el arte popular y el atardecer en Acuchimay.',
         interests: 'cultura, gastronomía, miradores',
         rating: 4.8, ratingCount: 12,
@@ -441,18 +743,21 @@
       },
       {
         id: 'u2', name: 'Luis Mendoza', gender: 'M',
+        email: 'luis@ayacucho.pe', password: '123456',
         bio: 'Viajero mochilero, busco compañeros para Wari y Millpu.',
         interests: 'naturaleza, cultura',
         rating: 4.5, ratingCount: 8
       },
       {
         id: 'u3', name: 'Carmen Rojas', gender: 'F',
+        email: 'carmen@ayacucho.pe', password: '123456',
         bio: 'Guía local certificada. Te llevo a los secretos de Ayacucho.',
         interests: 'cultura, artesanía, gastronomía',
         rating: 5.0, ratingCount: 24
       },
       {
         id: 'u4', name: 'Diego Flores', gender: 'M',
+        email: 'diego@ayacucho.pe', password: '123456',
         bio: 'Estudiante de arqueología en la UNSCH.',
         interests: 'cultura',
         rating: 0, ratingCount: 0
@@ -519,10 +824,32 @@
       { k: 'ARTESANIA',  l: 'Artesanía',  e: '🎨' }
     ];
 
+    function loadUsers() {
+      try {
+        const saved = localStorage.getItem('ac_turismo_users_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch {}
+      return JSON.parse(JSON.stringify(DEFAULT_USERS));
+    }
+
+    function saveUsers() {
+      try {
+        localStorage.setItem('ac_turismo_users_v1', JSON.stringify(USERS));
+      } catch {}
+    }
+
+    let USERS = loadUsers();
+
     /* =========================================================================
-       2. ESTADO GLOBAL
+       3. ESTADO GLOBAL
        ========================================================================= */
     let state = {
+      screen: 'splash',
+      authMode: 'login',
+      authError: '',
       currentUserId: null,
       history: [],
       plans: [
@@ -589,11 +916,11 @@
     let routeRequestToken = 0;
 
     /* =========================================================================
-       3. HELPERS
+       4. HELPERS
        ========================================================================= */
     const getUser = id => USERS.find(u => u.id === id);
     const getPlace = id => PLACES.find(p => p.id === id);
-    const initials = n => n.split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
+    const initials = n => String(n || 'U').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
     const stars = r => '★'.repeat(Math.round(r)) + '☆'.repeat(5 - Math.round(r));
     const fmtDate = d => {
       const dt = new Date(d);
@@ -618,7 +945,7 @@
     const currentView = () => state.history[state.history.length - 1] || { page: 'places', params: {} };
 
     /* =========================================================================
-       4. NAVEGACIÓN & NOTIFICACIONES
+       5. NAVEGACIÓN & NOTIFICACIONES
        ========================================================================= */
     function go(page, params = {}) {
       cleanupMaps();
@@ -672,69 +999,232 @@
     }
 
     /* =========================================================================
-       5. LOGIN / CAMBIO DE USUARIO
+       6. SPLASH & AUTENTICACIÓN (CORREO Y CONTRASEÑA)
        ========================================================================= */
-    function renderLogin() {
-      return `
-        <div class="page fade-in" style="padding:20px">
-          <div style="text-align:center;margin:20px 0 26px">
-            <div class="fade-up" style="font-size:64px;margin-bottom:8px">🏔️</div>
-            <h2 class="fade-up" style="font-size:24px;animation-delay:.08s">Ayacucho Comparte</h2>
-            <p class="fade-up" style="color:#64748b;animation-delay:.14s">Guía turística + planes con desconocidos</p>
-          </div>
+    function startApp() {
+      renderSplash();
+      setTimeout(() => {
+        const splashEl = document.getElementById('splash-screen');
+        if (splashEl) splashEl.classList.add('hide');
 
-          <h3 class="fade-up" style="margin-bottom:10px">Elige un usuario para simular:</h3>
+        setTimeout(() => {
+          state.screen = 'auth';
+          render();
+        }, 450);
+      }, 2000);
+    }
 
-          ${USERS.map((u, i) => `
-            <div class="ucard fade-up" style="animation-delay:${0.2 + i * 0.06}s" onclick="login('${u.id}')">
-              ${avatarHtml(u.id, 44)}
-              <div style="flex:1">
-                <div style="font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px">
-                  ${esc(u.name)}
-                  <span class="chip" style="background:${u.gender === 'F' ? '#fce7f3' : '#e0f2fe'};color:${u.gender === 'F' ? '#be185d' : '#0369a1'}">
-                    ${u.gender === 'F' ? 'Mujer' : 'Hombre'}
-                  </span>
-                </div>
-                <small style="display:block;margin-top:2px">${esc(u.bio)}</small>
-                <div style="margin-top:4px">
-                  <span class="stars">${stars(u.rating)}</span>
-                  <small>${u.rating > 0 ? `${u.rating} (${u.ratingCount})` : 'sin calificaciones'}</small>
-                </div>
-              </div>
-            </div>
-          `).join('')}
-
-          <p style="margin-top:16px;text-align:center;font-size:12px;color:#94a3b8">
-            💡 Puedes cambiar de usuario en cualquier momento desde el menú superior.
-          </p>
+    function renderSplash() {
+      const app = document.getElementById('app');
+      app.innerHTML = `
+        <div id="splash-screen" class="splash">
+          <div class="splash-logo">${logoSvg(156, 'splash')}</div>
+          <div class="splash-title">Ayacucho Turismo</div>
+          <div class="splash-subtitle">Guía turística y planes con gente nueva</div>
+          <div class="splash-badge">🏔️ Ayacucho · Perú</div>
+          <div class="splash-progress"><div class="splash-progress-bar"></div></div>
         </div>
       `;
     }
 
-    function login(uid) {
-      state.currentUserId = uid;
-      state.history = [{ page: 'places', params: {} }];
+    function switchAuthMode(mode) {
+      state.authMode = mode;
+      state.authError = '';
       render();
-      notify('👋 ¡Bienvenido/a!', `${getUser(uid).name} — explora Ayacucho`);
     }
 
-    function switchUser(uid) {
-      if (uid === state.currentUserId) return;
-      state.currentUserId = uid;
+    function renderAuth() {
+      const isLogin = state.authMode === 'login';
+
+      return `
+        <div class="auth-page fade-in">
+          <div class="auth-brand">
+            <div class="fade-up">${logoSvg(92, 'auth')}</div>
+            <h1 class="fade-up" style="animation-delay:.05s">Ayacucho Turismo</h1>
+            <p class="fade-up" style="animation-delay:.1s">Descubre Ayacucho y comparte planes seguros</p>
+          </div>
+
+          <div class="auth-tabs fade-up" style="animation-delay:.12s">
+            <button class="${isLogin ? 'active' : ''}" onclick="switchAuthMode('login')">Iniciar sesión</button>
+            <button class="${!isLogin ? 'active' : ''}" onclick="switchAuthMode('register')">Crear cuenta</button>
+          </div>
+
+          ${state.authError ? `<div class="auth-error">${esc(state.authError)}</div>` : ''}
+
+          ${isLogin ? `
+            <div class="card fade-up" style="animation-delay:.15s">
+              <div class="auth-field">
+                <label>Correo electrónico</label>
+                <input id="login-email" type="email" placeholder="ejemplo@correo.com" autocomplete="email" />
+              </div>
+              <div class="auth-field">
+                <label>Contraseña</label>
+                <input id="login-password" type="password" placeholder="Tu contraseña" autocomplete="current-password"
+                       onkeydown="if(event.key==='Enter') doLogin()" />
+              </div>
+              <button class="btn lg" style="margin-top:6px" onclick="doLogin()">Ingresar</button>
+              <p style="text-align:center;font-size:12px;margin-top:10px">
+                ¿No tienes cuenta?
+                <a href="#" onclick="event.preventDefault(); switchAuthMode('register')">Regístrate aquí</a>
+              </p>
+            </div>
+
+            <div class="demo-box fade-in">
+              <b>🔑 Cuentas demo (o crea la tuya)</b>
+              Toca una cuenta para ingresar rápido:
+              <div class="demo-accounts">
+                ${USERS.slice(0, 4).map(u => `
+                  <button class="demo-account-btn" onclick="fillDemoLogin('${esc(u.email)}','${esc(u.password || '123456')}')">
+                    <span><b>${esc(u.name)}</b><br/><small>${esc(u.email)}</small></span>
+                    <span class="chip">${u.gender === 'F' ? 'Mujer' : 'Hombre'}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : `
+            <div class="card fade-up" style="animation-delay:.15s">
+              <div class="auth-field">
+                <label>Nombre completo</label>
+                <input id="reg-name" type="text" placeholder="Ej. María López" />
+              </div>
+              <div class="auth-field">
+                <label>Correo electrónico</label>
+                <input id="reg-email" type="email" placeholder="tucorreo@ejemplo.com" autocomplete="email" />
+              </div>
+              <div class="auth-field">
+                <label>Contraseña (mínimo 6 caracteres)</label>
+                <input id="reg-password" type="password" placeholder="Crea una contraseña" autocomplete="new-password" />
+              </div>
+              <div class="auth-field">
+                <label>Confirmar contraseña</label>
+                <input id="reg-password2" type="password" placeholder="Repite la contraseña" autocomplete="new-password" />
+              </div>
+              <div class="auth-field">
+                <label>Género (para planes solo mujeres)</label>
+                <select id="reg-gender">
+                  <option value="F">Femenino</option>
+                  <option value="M">Masculino</option>
+                  <option value="X">Otro / prefiero no decir</option>
+                </select>
+              </div>
+              <div class="auth-field">
+                <label>Intereses (opcional)</label>
+                <input id="reg-interests" type="text" placeholder="cultura, naturaleza, gastronomía" />
+              </div>
+              <button class="btn lg" style="margin-top:6px" onclick="doRegister()">Crear mi cuenta</button>
+              <p style="text-align:center;font-size:12px;margin-top:10px">
+                ¿Ya tienes cuenta?
+                <a href="#" onclick="event.preventDefault(); switchAuthMode('login')">Inicia sesión</a>
+              </p>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function fillDemoLogin(email, password) {
+      const emailEl = document.getElementById('login-email');
+      const passEl = document.getElementById('login-password');
+      if (emailEl) emailEl.value = email;
+      if (passEl) passEl.value = password;
+      state.authError = '';
+      doLogin();
+    }
+
+    function doLogin() {
+      const email = (document.getElementById('login-email').value || '').trim().toLowerCase();
+      const password = (document.getElementById('login-password').value || '').trim();
+
+      if (!email || !password) {
+        state.authError = 'Ingresa tu correo y contraseña.';
+        render();
+        return;
+      }
+
+      const user = USERS.find(u => u.email.toLowerCase() === email && (u.password || '123456') === password);
+      if (!user) {
+        state.authError = 'Correo o contraseña incorrectos.';
+        render();
+        return;
+      }
+
+      state.currentUserId = user.id;
+      state.authError = '';
+      state.screen = 'app';
       state.history = [{ page: 'places', params: {} }];
       render();
-      notify('🔀 Usuario cambiado', `Ahora eres ${getUser(uid).name}`);
+      notify('👋 ¡Bienvenido/a!', `${user.name} — explora Ayacucho`);
+    }
+
+    function doRegister() {
+      const name = (document.getElementById('reg-name').value || '').trim();
+      const email = (document.getElementById('reg-email').value || '').trim().toLowerCase();
+      const password = (document.getElementById('reg-password').value || '').trim();
+      const password2 = (document.getElementById('reg-password2').value || '').trim();
+      const gender = document.getElementById('reg-gender').value || 'X';
+      const interests = (document.getElementById('reg-interests').value || '').trim() || 'turismo';
+
+      if (!name || name.length < 2) {
+        state.authError = 'Ingresa tu nombre completo.';
+        render();
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        state.authError = 'Ingresa un correo electrónico válido.';
+        render();
+        return;
+      }
+      if (password.length < 6) {
+        state.authError = 'La contraseña debe tener al menos 6 caracteres.';
+        render();
+        return;
+      }
+      if (password !== password2) {
+        state.authError = 'Las contraseñas no coinciden.';
+        render();
+        return;
+      }
+      if (USERS.some(u => u.email.toLowerCase() === email)) {
+        state.authError = 'Ese correo ya está registrado. Inicia sesión.';
+        render();
+        return;
+      }
+
+      const newUser = {
+        id: 'u' + Date.now(),
+        name,
+        gender,
+        email,
+        password,
+        bio: 'Nuevo viajero en Ayacucho Turismo.',
+        interests,
+        rating: 0,
+        ratingCount: 0
+      };
+
+      USERS.push(newUser);
+      saveUsers();
+
+      state.currentUserId = newUser.id;
+      state.authError = '';
+      state.screen = 'app';
+      state.history = [{ page: 'places', params: {} }];
+      render();
+      notify('🎉 ¡Cuenta creada!', `Bienvenido/a, ${newUser.name}`);
     }
 
     function logout() {
       state.currentUserId = null;
       state.history = [];
+      state.screen = 'auth';
+      state.authMode = 'login';
+      state.authError = '';
       cleanupMaps();
       render();
     }
 
     /* =========================================================================
-       6. BÚSQUEDA (GUÍA LOCAL + NOMINATIM)
+       7. BÚSQUEDA (GUÍA + NOMINATIM)
        ========================================================================= */
     function onSearchInput(val) {
       state.searchQuery = val;
@@ -857,7 +1347,7 @@
     }
 
     /* =========================================================================
-       7. VISTA: GUÍA DE LUGARES
+       8. GUÍA DE LUGARES
        ========================================================================= */
     function setCategory(cat) {
       state.activeCat = cat;
@@ -939,7 +1429,7 @@
     }
 
     /* =========================================================================
-       8. VISTA: DETALLE DEL LUGAR
+       9. DETALLE DEL LUGAR
        ========================================================================= */
     function renderPlaceDetail(id) {
       const p = getPlace(id);
@@ -1022,7 +1512,7 @@
     }
 
     /* =========================================================================
-       9. VISTA: CÓMO LLEGAR (MAPA + RUTA OSRM)
+       10. CÓMO LLEGAR (MAPA + OSRM)
        ========================================================================= */
     function renderNavigate(params) {
       return `
@@ -1178,7 +1668,7 @@
     }
 
     /* =========================================================================
-       10. PLANES
+       11. PLANES
        ========================================================================= */
     function renderPlans() {
       const me = currentUser();
@@ -1241,7 +1731,7 @@
     }
 
     /* =========================================================================
-       11. DETALLE DE PLAN
+       12. DETALLE DEL PLAN
        ========================================================================= */
     function renderPlanDetail(id) {
       const me = currentUser();
@@ -1385,7 +1875,7 @@
       const host = getUser(p.host);
       notify('📩 Solicitud enviada', `Espera que ${host.name} te acepte`);
       setTimeout(() => {
-        notify('🔔 Recordatorio', `${host.name} verá tu solicitud. Cambia a ${host.name} para aceptarte.`);
+        notify('🔔 Recordatorio', `${host.name} verá tu solicitud. Cierra sesión y entra como anfitrión para aceptarte.`);
       }, 2200);
     }
 
@@ -1478,7 +1968,7 @@
     }
 
     /* =========================================================================
-       12. CREAR PLAN
+       13. CREAR PLAN
        ========================================================================= */
     function renderCreate() {
       return `
@@ -1544,7 +2034,7 @@
     }
 
     /* =========================================================================
-       13. MAPA GENERAL
+       14. MAPA GENERAL
        ========================================================================= */
     function renderMapPage() {
       return `
@@ -1592,7 +2082,7 @@
     }
 
     /* =========================================================================
-       14. PERFIL
+       15. PERFIL
        ========================================================================= */
     function renderProfile() {
       const me = currentUser();
@@ -1606,6 +2096,7 @@
               ${avatarHtml(me.id, 70)}
             </div>
             <h2 style="margin:0">${esc(me.name)}</h2>
+            <p style="font-size:12px;color:#64748b;margin-top:2px">${esc(me.email || '')}</p>
             <div class="stars" style="margin-top:4px">
               ${stars(me.rating)}
               <small>${me.rating > 0 ? `${me.rating} (${me.ratingCount} calificaciones)` : 'Sin calificaciones'}</small>
@@ -1657,17 +2148,7 @@
           </div>
 
           <div class="card fade-up" style="animation-delay:.2s">
-            <h3>🔀 Cambiar de usuario (simulación)</h3>
-            <p style="font-size:12px;color:#64748b;margin-bottom:8px">Cambia de perspectiva para ver la app como otro usuario:</p>
-            ${USERS.filter(u => u.id !== me.id).map(u => `
-              <div class="ucard" style="margin-top:6px" onclick="switchUser('${u.id}')">
-                ${avatarHtml(u.id, 32)}
-                <div>
-                  <b style="font-size:13px">${esc(u.name)}</b>
-                  <div><small>${esc(u.bio)}</small></div>
-                </div>
-              </div>
-            `).join('')}
+            <button class="btn dang" style="width:100%" onclick="logout()">Cerrar sesión</button>
           </div>
         </div>
       `;
@@ -1684,13 +2165,14 @@
       const phone = (document.getElementById('emerg-phone').value || '').trim();
       me.emergencyName = name;
       me.emergencyPhone = phone;
+      saveUsers();
       state.emergencyEdit = false;
       render();
       notify('✅ Contacto guardado', `${name || 'Contacto'} · ${phone || 'sin teléfono'}`);
     }
 
     /* =========================================================================
-       15. SOS
+       16. SOS
        ========================================================================= */
     function triggerSOS() {
       const me = currentUser();
@@ -1703,12 +2185,15 @@
     }
 
     /* =========================================================================
-       16. NAV / TABBAR / RENDER PRINCIPAL
+       17. NAV / TABBAR / RENDER PRINCIPAL
        ========================================================================= */
     function renderNav(me) {
       return `
         <div class="nav">
-          <div class="nav-title" onclick="goTab('places')">🏔️ Ayacucho Comparte</div>
+          <div class="nav-title" onclick="goTab('places')">
+            <span class="nav-logo-mini">${logoSvg(24, 'nav')}</span>
+            Ayacucho Turismo
+          </div>
           <div style="flex:1"></div>
           <button class="nav-btn" onclick="toggleNotif()">
             🔔 ${state.notifications.length > 0 ? `<span style="background:#dc2626;border-radius:999px;padding:0 5px;font-size:10px">${state.notifications.length}</span>` : ''}
@@ -1721,15 +2206,12 @@
 
         ${state.userMenuOpen ? `
           <div class="user-menu slide-down">
-            ${USERS.map(u => `
-              <div onclick="switchUser('${u.id}')"
-                   style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:10px;cursor:pointer;background:${u.id === me.id ? '#f0f9ff' : '#fff'}">
-                ${avatarHtml(u.id, 28)}
-                <b style="font-size:12.5px">${esc(u.name)}</b>
-                ${u.id === me.id ? `<span class="chip" style="margin-left:auto">Actual</span>` : ''}
-              </div>
-            `).join('')}
-            <button class="btn sec" onclick="logout()" style="width:100%;margin-top:6px;padding:8px;font-size:12px">Cerrar sesión</button>
+            <div style="padding:8px 10px;font-size:12px;color:#64748b;border-bottom:1px solid #f1f5f9;margin-bottom:6px">
+              Sesión: <b>${esc(me.email || me.name)}</b>
+            </div>
+            <button class="btn sec" onclick="logout()" style="width:100%;padding:9px;font-size:12.5px">
+              Cerrar sesión / Cambiar cuenta
+            </button>
           </div>
         ` : ''}
 
@@ -1791,12 +2273,18 @@
     function render() {
       const app = document.getElementById('app');
 
-      if (!state.currentUserId) {
-        app.innerHTML = renderLogin() + `<div id="toast-host"></div>`;
+      if (state.screen === 'auth') {
+        app.innerHTML = renderAuth() + `<div id="toast-host"></div>`;
         return;
       }
 
       const me = currentUser();
+      if (!me) {
+        state.screen = 'auth';
+        render();
+        return;
+      }
+
       const view = currentView();
       const showTabs = ['places', 'plans', 'map', 'me'].includes(view.page);
 
@@ -1837,9 +2325,9 @@
     });
 
     /* =========================================================================
-       17. INICIO
+       18. INICIO
        ========================================================================= */
-    render();
+    startApp();
   </script>
 </body>
 </html>
